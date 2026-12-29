@@ -349,7 +349,7 @@ export class PrivateNotes extends Component {
     if (!refocus) focused?.focus?.({ preventScroll: true });
   }
 
-  // Every locked note on screen opens, and the cursor goes to the one just unlocked.
+  // Every locked note on screen opens, and the one just unlocked gets the keyboard.
   async reveal(from) {
     this.busy++;
     try {
@@ -359,7 +359,7 @@ export class PrivateNotes extends Component {
     } finally {
       this.busy--;
     }
-    if (from?.litegralPrivate?.open) from.editor?.focus();
+    if (from?.litegralPrivate?.open) from.leaf.setEphemeralState({ focus: true });
   }
 
   // ---- Keys ----

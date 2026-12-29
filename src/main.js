@@ -1,6 +1,7 @@
 import { Keymap, Menu, Notice, Plugin, setIcon } from 'obsidian';
 import { Outline } from './editor/outline.js';
 import { QuietHeadings } from './editor/quiet-headings.js';
+import { RestingNotes } from './editor/resting-notes.js';
 import { SlashMenu } from './editor/slash-menu.js';
 import { LIST_HEADING, NOTE_ORDER } from './events.js';
 import { BlankNotes } from './features/blank-notes.js';
@@ -32,6 +33,7 @@ export default class ProsePlugin extends Plugin {
     this.notesPanel = new NotesPanel(this);
     this.privateNotes = new PrivateNotes(this);
     this.outline = new Outline(this);
+    this.restingNotes = new RestingNotes(this);
     this.features = [
       ['privateNotes', this.privateNotes],
       ['blankNotes', this.blankNotes],
@@ -47,6 +49,7 @@ export default class ProsePlugin extends Plugin {
       ['focusMode', new FocusMode(this)],
       ['outline', this.outline],
       ['quietHeadings', new QuietHeadings(this)],
+      ['restingNotes', this.restingNotes],
     ];
     this.running = new Set();
     this.applyOptions();

@@ -1211,6 +1211,11 @@ body.litegral-focus .litegral-toc:not(.is-open) {
   width: auto;
 }
 
+/* A note at rest has the keyboard on its page. No frame around it. */
+.markdown-source-view .cm-scroller:focus {
+  outline: none;
+}
+
 /* The level of the heading being edited, in the margin. As tall as the first line of the heading, to sit at its middle.
    It takes the place of the fold arrow, except on a folded heading. */
 .litegral-heading-pill {

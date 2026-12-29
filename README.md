@@ -50,6 +50,7 @@ Each feature can be turned off in the settings.
 ![Slash menu](docs/images/slash-menu.png)
 
 - **Titles:** the file is named after the first line of the note.
+- **Ready to read:** notes open without a cursor. Click or press Enter to write.
 - **Headings:** the `#` is hidden. Click the small H1 beside a heading to change its level.
 - **Slash menu:** type `/` to insert headings, lists, tables and more. Shortcuts work too, like `/2` for a second-level heading.
 - **Table of contents:** hover over the bars at the right edge to see the headings.

@@ -216,7 +216,7 @@ export class Media extends Component {
     const hadFocus = el.contains(document.activeElement);
     el.addClass('is-closing');
     window.setTimeout(() => el.remove(), 120);
-    if (giveFocusBack && hadFocus && this.hadFocus && note?.containerEl.isConnected) note.editor?.focus();
+    if (giveFocusBack && hadFocus && this.hadFocus && note?.containerEl.isConnected) note.leaf.setEphemeralState({ focus: true });
   }
 
   // Over the list and the note, and beside the panel buttons and the right sidebar.

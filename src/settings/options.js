@@ -3,6 +3,7 @@
 export const OPTIONS = {
   Writing: [
     ['focusMode', 'Focus mode', 'With the sidebars closed, everything but your note fades while you type. Move the mouse to bring it back.'],
+    ['restingNotes', 'Open notes without a cursor', 'Notes open ready to read. Click or press Enter to write. New notes still open ready to type.'],
     ['slashMenu', 'Slash menu', 'Type / to add headings, lists, tables and more. Turn it off here if you use another plugin for this. It steps aside for Obsidian\'s own Slash commands.'],
     ['titles', 'Name notes after their first line', 'The first line is the note\'s title, and the file name follows it. Notes you named yourself keep their name.'],
     ['blankNotes', 'Temporary blank notes', 'A new note you leave without typing anything disappears.', 'titles'],
