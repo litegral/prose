@@ -1,5 +1,5 @@
 const { run, sleep, fs } = require('./lib.cjs');
-run('ti', 85000, async (a) => {
+run('ti', 110000, async (a) => {
   const { ev, r, P, V, vault, shot } = a;
   const N = P + '.privateNotes';
   let bad = 0;
@@ -185,6 +185,40 @@ run('ti', 85000, async (a) => {
   await ev(`(${N}.lockAll(),1)`);
   await sleep(700);
   ok('locked card fine', !!(await card('Secret sentence')));
+  await ev(`${N}.unlock('some password')`).catch(() => {});
+  await ev(`${N}.reveal(${V})`);
+  await sleep(600);
+  await ev(`(${V}.editor.focus(),${V}.editor.setSelection({line:0,ch:2},{line:0,ch:${V}.editor.getLine(0).length}),1)`);
+  await back();
+  await sleep(200);
+  await open('Other.md');
+  await sleep(900);
+  ok('private: a cleared heading leaves no name behind', !fs.readdirSync(vault).some((f) => f.includes('Secret')), fs.readdirSync(vault));
+  // cleared again
+  await ev(`(${P}.newNote({}),1)`);
+  await sleep(1000);
+  await type('Hello');
+  await type('\n');
+  await sleep(800);
+  ok('named', (await name()) === 'Hello', await name());
+  for (let i = 0; i < 6; i++) await back();
+  await sleep(300);
+  ok('cleared title: card says Untitled', !!(await card('Untitled')) && !(await card('Hello')), await cards());
+  await type('Hello again');
+  await type('\n');
+  await sleep(800);
+  ok('typed another', (await name()) === 'Hello again', await name());
+  for (let i = 0; i < 12; i++) await back();
+  await open('Other.md');
+  await sleep(1000);
+  ok('cleared title: so does the file', !fs.readdirSync(vault).some((f) => f.startsWith('Hello')) && !!(await card('Untitled')), fs.readdirSync(vault));
+  await mk('Kept.md', '---\nk: 1\n---\n# Kept\n');
+  await open('Kept.md');
+  await ev(`(${V}.editor.replaceRange('',{line:2,ch:0},{line:2,ch:3},'+delete'),1)`);
+  await sleep(300);
+  await open('Other.md');
+  await sleep(900);
+  ok('broken properties do not take the name', fs.readdirSync(vault).includes('Kept.md'), fs.readdirSync(vault));
   // off, sort, inline title
   await ev(`${P}.setOption('titles',false)`);
   await sleep(300);

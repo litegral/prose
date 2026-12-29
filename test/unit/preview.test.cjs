@@ -33,6 +33,10 @@ for (const [i, o] of [
   ['# T\n%%hid\nden%%shown <!-- c -->x', 'shown x'],
   ['# T\n==hi== ~~no~~ `code`', 'hi no code'],
   ['---\nnot frontmatter', 'not frontmatter'],
+  ['# T\nBought:\n\n| Fruit | Price |\n| :-- | --: |\n| [[A\\|Apple]] | **3** |\n| | x\\|y |\n\nafter', 'Bought: Fruit, Price · Apple, 3 · x|y after'],
+  ['# T\r\na | b\r\n--- | ---\r\n1 | 2', 'a, b · 1, 2'],
+  ['# T\n> | a | b |\n> |---|---|\n> | 1 | 2 |', 'a, b · 1, 2'],
+  ['# T\nthis | that\nmore', 'this | that more'],
 ])
   assert.equal(p(i), o, JSON.stringify(i));
 const t = Date.now();

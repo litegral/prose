@@ -1,8 +1,31 @@
 import { getLinkpath, moment, parseYaml } from 'obsidian';
 
+const TABLE_LINE = /^[ \t]*\|?[ \t]*:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ \t]*)*\|?[ \t]*$/; // the one below the header
+
+// Tables as text: commas between cells, and a dot between rows.
+function flattenTables(text) {
+  if (!text.includes('|')) return text;
+  const lines = text.split(/\r?\n/);
+  const out = [];
+  for (let i = 0; i < lines.length; i++) {
+    const isTable = lines[i].includes('|') && lines[i + 1]?.includes('|') && TABLE_LINE.test(lines[i + 1]);
+    if (!isTable) {
+      out.push(lines[i]);
+      continue;
+    }
+    const rows = [lines[i]];
+    for (i += 2; i < lines.length && lines[i].includes('|'); i++) rows.push(lines[i]);
+    i--;
+    out.push(rows
+      .map((row) => row.split(/(?<!\\)\|/).map((cell) => cell.replace(/\\\|/g, '|').trim()).filter(Boolean).join(', '))
+      .filter(Boolean).join(' · '));
+  }
+  return out.join('\n');
+}
+
 // Body text for a card: no properties, no H1, no markdown symbols.
 export function toPreview(markdown) {
-  return markdown
+  const text = markdown
     .replace(/^---[ \t]*\r?\n(?:[\s\S]*?\r?\n)?---[ \t]*(?:\r?\n|$)/, '')
     .slice(0, 4000)
     .replace(/^\s*#(?:[ \t].*)?(?:\r?\n|$)/, '')
@@ -12,7 +35,8 @@ export function toPreview(markdown) {
     .replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g, '$1')
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/^[ \t]*(?:[-*_][ \t]*){3,}$/gm, '')
-    .replace(/^[ \t]*(?:>[ \t]*)+(?:\[![^\]]*\][-+]?)?/gm, '')
+    .replace(/^[ \t]*(?:>[ \t]*)+(?:\[![^\]]*\][-+]?)?/gm, '');
+  return flattenTables(text)
     .replace(/^[ \t]*#{1,6}[ \t]+/gm, '')
     .replace(/^[ \t]*(?:[-*+]|\d+[.)])[ \t]+(?:\[.\][ \t]+)?/gm, '')
     .replace(/\*\*|~~|==|`/g, '')

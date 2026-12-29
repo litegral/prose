@@ -130,6 +130,7 @@ const scan = (w) => {
   await ev(`(${view}.editor.undo(),${view}.save(),${view}.saveFrontmatter({a:1}),1)`);
   await sleep(600);
   ok('undo/save harmless', disk('Diary') === enc && !(await ev(`${view}.editor.getValue().includes('PLAINOLD')`)));
+  ok('locking keeps the name', fs.existsSync(V + 'Diary.md') && !fs.existsSync(V + 'Untitled.md'));
   // wrong, then right
   await fill('.litegral-lock', ['nope nope']);
   ok(

@@ -2,8 +2,18 @@ import { Component, MarkdownView, Notice, WorkspaceLeaf, editorInfoField } from 
 import { EditorView } from '@codemirror/view';
 import { DRAFT_NAME } from '../events.js';
 import { UNTITLED, freeName, isNamedAfter, isUserEdit, keepsName, titleIn, toFilename } from '../notes.js';
+import { toPreview } from '../note-list/preview.js';
 
 const HAS_H1 = 'litegral-has-h1';
+
+// Whether a line of the note still says its name. A title can be out of reach for a moment without being cleared, such
+// as while the properties above it are missing their last ---.
+function hasLineNamed(doc, basename) {
+  for (let n = 1; n <= Math.min(doc.lines, 300); n++) {
+    if (isNamedAfter(basename, toPreview(doc.line(n).text.slice(0, 2000).replace(/^[\s>#-]+/, '')))) return true;
+  }
+  return false;
+}
 
 // Feature: the first line is the note's title, and the filename follows it. An H1 always names its file. Any other
 // line does so only if the file is untitled or already has that name, so names chosen by hand stay.
@@ -15,7 +25,7 @@ export class TitleSync extends Component {
   }
 
   onload() {
-    this.pending = null; // { file, title } waiting for the cursor to leave the title
+    this.pending = null; // { file, title } waiting for the cursor to leave the title. No title: it was cleared
     this.following = new WeakSet(); // files named after their first line
     this.renaming = null;
     this.registerEvent(this.app.vault.on('rename', (file) => {
@@ -100,13 +110,16 @@ export class TitleSync extends Component {
     const title = titleIn(update.state.doc);
     const cursorLine = update.state.doc.lineAt(update.state.selection.main.head).number;
     const lostFocus = update.focusChanged && !update.view.hasFocus;
+    if (this.pending.title === null && !lostFocus) return; // perhaps about to type another
     if (lostFocus || !title || cursorLine !== title.line) window.setTimeout(() => this.flush(), 0);
   }
 
   // Only edits made by the user count; loading or syncing a note does not.
   trackEdit(update) {
     if (!isUserEdit(update)) return;
-    const file = update.state.field(editorInfoField, false)?.file;
+    const info = update.state.field(editorInfoField, false);
+    if (info?.litegralPrivate && !info.litegralPrivate.open) return; // locked: the page is empty, the note is not
+    const file = info?.file;
     if (!file || file.extension !== 'md' || keepsName(this.app, file)) return;
     const before = titleIn(update.startState.doc);
     const after = titleIn(update.state.doc);
@@ -114,8 +127,11 @@ export class TitleSync extends Component {
     if (UNTITLED.test(file.basename) || (before && isNamedAfter(file.basename, before.title))) this.following.add(file);
     // File names are not encrypted, so only a heading names a private note, never its first sentence.
     const names = after && (after.h1 || (this.following.has(file) && !this.plugin.privateNotes.files.has(file)));
-    this.pending = names ? { file, title: after.title } : null;
-    this.app.workspace.trigger(DRAFT_NAME, file, names ? after.title : null);
+    // A title that is cleared takes its name with it, or the note would keep one that is nowhere in its text.
+    const isCleared = !names && this.following.has(file) && !UNTITLED.test(file.basename)
+      && !hasLineNamed(update.state.doc, file.basename);
+    this.pending = names || isCleared ? { file, title: names ? after.title : null } : null;
+    this.app.workspace.trigger(DRAFT_NAME, file, names ? after.title : isCleared ? 'Untitled' : null);
   }
 
   async flush() {
@@ -128,7 +144,7 @@ export class TitleSync extends Component {
   }
 
   async renameToTitle(file, title) {
-    const wanted = toFilename(title);
+    const wanted = title === null ? 'Untitled' : toFilename(title);
     if (!wanted || !file.parent) return;
     const name = freeName(file, wanted);
     if (name === file.basename) return;
@@ -138,7 +154,7 @@ export class TitleSync extends Component {
       await this.app.fileManager.renameFile(file, `${folder}${name}.md`);
       this.following.add(file);
       this.markTitles();
-      if (name !== wanted) new Notice(`"${wanted}" already exists, so this note was saved as "${name}".`);
+      if (title !== null && name !== wanted) new Notice(`"${wanted}" already exists, so this note was saved as "${name}".`);
     } catch (err) {
       new Notice(`Could not rename note: ${err.message}`);
     } finally {

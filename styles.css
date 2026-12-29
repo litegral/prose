@@ -115,6 +115,12 @@ body:not(.is-mobile, .litegral-no-panes, .litegral-no-tag-list) .mod-primary-spl
   font-size: var(--font-ui-small);
   cursor: var(--cursor);
 }
+.litegral-tags-empty {
+  padding-inline: 6px;
+  color: var(--text-faint);
+  font-size: var(--font-ui-small);
+  line-height: var(--line-height-tight);
+}
 .litegral-tag:hover {
   background-color: var(--background-modifier-hover);
 }

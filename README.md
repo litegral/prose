@@ -66,7 +66,7 @@ Click **Add to Obsidian**, then **Install** and **Enable**.
 ### Other ways
 
 <details>
-<summary>BRAT, if Obsidian can't find Prose yet</summary>
+<summary>BRAT</summary>
 
 ![Installing BRAT, then Prose](docs/images/install.webp)
 

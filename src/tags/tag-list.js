@@ -88,7 +88,11 @@ export class TagList extends Component {
     });
     const same = sorted.map(([, name]) => name).join() === [...this.tags.values()].join();
     this.tags = new Map(sorted);
-    if (!same) {
+    // While Obsidian is still reading the vault, it does not know the tags yet.
+    const { initialized = true, inProgressTaskCount = 0 } = this.app.metadataCache;
+    const isEmpty = !tags.size && initialized && !inProgressTaskCount;
+    if (!same || isEmpty !== this.isEmpty) {
+      this.isEmpty = isEmpty;
       this.render();
       this.plugin.tagIcons.redrawNotes();
     }
@@ -99,6 +103,7 @@ export class TagList extends Component {
     if (!this.el) return;
     const { scrollTop } = this.el;
     this.el.empty();
+    if (this.isEmpty) this.el.createDiv({ cls: 'litegral-tags-empty', text: 'No tags yet. Type #idea in a note to add one.' });
     const parents = new Set([...this.tags.keys()].filter((key) => key.includes('/')).map((key) => key.slice(0, key.lastIndexOf('/'))));
     for (const [key, name] of this.tags) {
       const parts = name.split('/');
@@ -142,7 +147,7 @@ export class TagList extends Component {
   }
 
   onKey(evt, key, isParent) {
-    const rows = [...this.el.children].filter((row) => !row.hasClass('is-folded'));
+    const rows = this.rows().filter((row) => !row.hasClass('is-folded'));
     const i = rows.indexOf(evt.currentTarget);
     const isOpen = this.open.has(key);
     const actions = {
@@ -169,9 +174,13 @@ export class TagList extends Component {
     this.markCurrent();
   }
 
+  rows() {
+    return [...this.el.querySelectorAll('.litegral-tag')];
+  }
+
   // Shows a nested tag only if all its parents are open.
   fold() {
-    for (const row of this.el.children) {
+    for (const row of this.rows()) {
       const parts = row.dataset.tag.split('/');
       row.toggleClass('is-folded', parts.some((part, i) => i > 0 && !this.open.has(parts.slice(0, i).join('/'))));
       if (this.parents.has(row.dataset.tag)) row.setAttr('aria-expanded', String(this.open.has(row.dataset.tag)));
@@ -206,7 +215,7 @@ export class TagList extends Component {
     this.el.toggleClass('is-filtering', this.current !== null);
     // If the tag is folded away, the parent that hides it is marked.
     let shown = this.current;
-    const rows = new Map([...this.el.children].map((row) => [row.dataset.tag, row]));
+    const rows = new Map(this.rows().map((row) => [row.dataset.tag, row]));
     while (shown?.includes('/') && rows.get(shown)?.hasClass('is-folded')) shown = shown.slice(0, shown.lastIndexOf('/'));
     for (const [tag, row] of rows) row.toggleClass('is-active', tag === shown);
   }
