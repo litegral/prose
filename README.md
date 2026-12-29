@@ -61,7 +61,9 @@ Each feature can be turned off in the settings.
 
 **[Get Prose from Obsidian's community plugins](https://community.obsidian.md/plugins/prose-by-litegral)**
 
-Click **Add to Obsidian**, then **Install** and **Enable**.
+Click **Add to Obsidian**, then **Install** and **Enable**. If this is your first plugin, click **Exit Restricted mode**, then **Add to Obsidian** again.
+
+![Installing Prose from the community plugins](docs/images/add.webp)
 
 ### Other ways
 
