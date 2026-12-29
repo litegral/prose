@@ -2,9 +2,9 @@
 
 Another way to use Obsidian, packed with all the goodies 🎁
 
-[![Prose demo](docs/images/film.webp)](https://github.com/litegral/prose/releases/download/1.1.0/prose-film.mp4)
+[![Prose demo](docs/images/film.webp)](https://prose.litegral.com/#video)
 
-[Demo video with sound](https://github.com/litegral/prose/releases/download/1.1.0/prose-film.mp4) (1 minute)
+[Demo video with sound](https://prose.litegral.com/#video) (1 minute)
 
 ## Features
 
@@ -102,6 +102,7 @@ Right-click a note and choose **Lock note**. The text is encrypted with AES-256-
 
 - Prose does not use the network and does not track anything.
 - Windows Hello uses Windows PowerShell to show the prompt, and Windows stores a key for it. Prose reads no other files outside your vault.
+- Prose uses Electron IPC only to keep unlocked private notes out of the page copy Obsidian saves.
 - Some features use undocumented parts of Obsidian and may break after an Obsidian update. If that happens, turn the feature off and open an issue.
 - If another plugin changes the sidebar, tabs or titles, turn off the matching feature in one of them.
 
