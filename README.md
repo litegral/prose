@@ -60,13 +60,25 @@ Each feature can be turned off in the settings.
 
 Prose is not in the community plugin list yet. For now, install it with [BRAT](https://github.com/TfTHacker/obsidian42-brat).
 
-1. Open **Settings → Community plugins → Browse**, then install and enable **BRAT**.
-2. In BRAT's settings, click **Add beta plugin**.
-3. Paste `https://github.com/litegral/prose` and select **Latest version**.
-4. Keep **Enable after installing the plugin** on, and click **Add plugin**.
+[![Installing BRAT, then Prose](docs/images/install.webp)](https://prose.litegral.com/#install)
+
+Open [prose.litegral.com](https://prose.litegral.com/#install) and use the two buttons:
+
+1. **Get BRAT:** click **Install**, then **Enable**.
+2. **Add Prose:** click **Add plugin**.
+
+If this is your first plugin, click **Exit Restricted mode** when Obsidian asks, then **Get BRAT** again.
+
+### By hand
+
+1. Open **Settings → Community plugins**. Click **Exit Restricted mode** if you see it.
+2. Click **Browse**, then install and enable **BRAT**.
+3. In BRAT's settings, click the **+** next to **Beta plugin list**.
+4. Paste `https://github.com/litegral/prose` and select **Latest version**.
+5. Keep **Enable after installing the plugin** on, and click **Add plugin**.
 
 <details>
-<summary>Manual install</summary>
+<summary>Without BRAT</summary>
 
 1. Download `main.js`, `manifest.json` and `styles.css` from the [latest release](https://github.com/litegral/prose/releases/latest).
 2. Put them in `.obsidian/plugins/prose-by-litegral/` in your vault.
