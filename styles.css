@@ -64,6 +64,15 @@ body:not(.is-mobile, .litegral-no-panes) .mod-primary-split .workspace-tabs.mod-
   height: 100%;
   padding: calc(var(--header-height) + var(--size-4-1)) var(--size-4-2) 44px; /* room for the vault row */
   border-inline-end: 1px solid var(--background-modifier-border);
+  -webkit-app-region: no-drag; /* or the window would move instead of the vault row getting the click */
+}
+body:not(.is-mobile, .litegral-no-panes) .mod-primary-split .workspace-tabs.mod-top > .workspace-tab-header-container > .workspace-tab-header-spacer {
+  display: block; /* the top still moves it */
+  position: absolute;
+  inset: 0 0 auto;
+  width: auto;
+  height: var(--header-height);
+  -webkit-app-region: drag;
 }
 body:not(.is-mobile, .litegral-no-panes) .workspace-split.mod-primary-split > .workspace-sidedock-vault-profile {
   bottom: 0;
@@ -493,7 +502,7 @@ body:not(.is-mobile, .litegral-no-compact-top) .mod-root .markdown-source-view.m
 }
 
 /* Patch: quiet vault row at the bottom of the sidebar (desktop). Just a faint vault name;
-   hovering shows the switcher arrow, help and settings. */
+   hovering shows the settings button. Clicking the name switches vaults, and F1 opens help. */
 body:not(.is-mobile, .litegral-no-quiet-vault) .workspace-split.mod-primary-split .workspace-sidedock-vault-profile {
   border-top: none;
   padding: var(--size-4-1) var(--size-4-2) var(--size-4-2);
@@ -501,15 +510,31 @@ body:not(.is-mobile, .litegral-no-quiet-vault) .workspace-split.mod-primary-spli
 body:not(.is-mobile, .litegral-no-quiet-vault) .workspace-split.mod-primary-split .workspace-sidedock-vault-profile .workspace-drawer-vault-switcher {
   padding-inline: var(--size-4-2);
 }
-body:not(.is-mobile, .litegral-no-quiet-vault) .workspace-split.mod-primary-split .workspace-sidedock-vault-profile .workspace-drawer-vault-switcher-icon {
-  order: 1;
+body:not(.is-mobile, .litegral-no-quiet-vault) .workspace-split.mod-primary-split .workspace-sidedock-vault-profile :is(.workspace-drawer-vault-switcher-icon, .clickable-icon:has(> .help)) {
+  display: none;
 }
-body:not(.is-mobile, .litegral-no-quiet-vault) .workspace-split.mod-primary-split .workspace-sidedock-vault-profile:not(:hover, :focus-within, :has(.has-active-menu)) {
+/* No boxes: what the cursor is on only gets brighter. */
+body:not(.is-mobile, .litegral-no-quiet-vault) .workspace-split.mod-primary-split .workspace-sidedock-vault-profile :is(.workspace-drawer-vault-switcher, .clickable-icon),
+body:not(.is-mobile, .litegral-no-quiet-vault) .workspace-split.mod-primary-split .workspace-sidedock-vault-profile :is(.workspace-drawer-vault-switcher, .clickable-icon):is(:hover, :active, .has-active-menu, .is-active) {
+  background: none;
+  box-shadow: none;
+}
+body:not(.is-mobile, .litegral-no-quiet-vault) .workspace-split.mod-primary-split .workspace-sidedock-vault-profile .clickable-icon:not(:hover, .is-active) {
+  color: var(--text-faint);
+}
+body:not(.is-mobile, .litegral-no-quiet-vault) .workspace-split.mod-primary-split .workspace-sidedock-vault-profile .workspace-drawer-vault-switcher {
   --vault-profile-color: var(--text-faint);
   --vault-profile-font-weight: var(--font-normal);
+  color: var(--vault-profile-color);
+  font-weight: var(--vault-profile-font-weight);
 }
-body:not(.is-mobile, .litegral-no-quiet-vault) .workspace-split.mod-primary-split .workspace-sidedock-vault-profile:not(:hover, :focus-within, :has(.has-active-menu)) :is(.workspace-drawer-vault-switcher-icon, .workspace-drawer-vault-actions) {
+body:not(.is-mobile, .litegral-no-quiet-vault) .workspace-split.mod-primary-split .workspace-sidedock-vault-profile .workspace-drawer-vault-switcher:is(:hover, :focus-visible, .has-active-menu) {
+  --vault-profile-color: var(--text-normal);
+}
+body:not(.is-mobile, .litegral-no-quiet-vault) .workspace-split.mod-primary-split .workspace-sidedock-vault-profile:not(:hover, :focus-within, :has(.has-active-menu)) .workspace-drawer-vault-actions {
   opacity: 0;
+  width: 0; /* the whole line is for the name; still there for the keyboard */
+  overflow: hidden;
 }
 
 /* Patch: quiet status bar (desktop). No box, just a faint word count; hovering shows the rest.
@@ -627,6 +652,9 @@ body:is(.litegral-no-tag-list, .litegral-no-panes) .litegral-tags {
 .litegral-note-card:is(:active, .is-active:hover) {
   background-color: color-mix(in srgb, var(--mono-100) 12%, transparent);
 }
+.litegral-note-card.is-active:active { /* a click answers, also on the note that is open */
+  background-color: color-mix(in srgb, var(--mono-100) 18%, transparent);
+}
 .litegral-note-card:is(:hover, .is-active)::before,
 .litegral-note-card:is(:hover, .is-active) + .litegral-note-card::before {
   opacity: 0;
@@ -699,6 +727,24 @@ body:is(.litegral-no-tag-list, .litegral-no-panes) .litegral-tags {
   padding: 10px;
   color: var(--text-faint);
   font-size: var(--font-ui-small);
+}
+
+/* Search and the two buttons on the settings page. */
+.litegral-settings-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--size-4-2);
+  margin-block: var(--size-4-4) var(--size-4-6);
+}
+.litegral-settings-bar .search-input-container {
+  flex: 1 1 180px;
+  margin: 0;
+}
+.litegral-settings-empty {
+  padding-block: var(--size-4-8);
+  text-align: center;
+  color: var(--text-muted);
 }
 
 /* Card at the top of the settings page: about, links and guide. */
@@ -1204,6 +1250,442 @@ body.litegral-focus .litegral-toc:not(.is-open) {
   margin-top: var(--size-4-2);
 }
 
+/* Media: a button beside the vault name, and a gallery that slides over the list and the note like a drawer. */
+.litegral-media-button {
+  flex: none;
+  margin-inline-start: auto;
+  color: var(--text-faint);
+  transition: transform 120ms ease-out;
+}
+.workspace-sidedock-vault-profile:hover .litegral-media-button {
+  color: var(--icon-color);
+}
+.litegral-media-button.is-active,
+.litegral-media-button.is-active:hover {
+  color: var(--text-normal);
+  background: var(--background-modifier-hover);
+}
+.litegral-media-button.is-drop {
+  color: var(--interactive-accent);
+  background: var(--background-modifier-hover);
+  transform: translateY(-3px) scale(1.12);
+}
+.litegral-media {
+  position: absolute;
+  inset-block: 0;
+  z-index: var(--layer-cover);
+  display: flex;
+  flex-direction: column;
+  background: var(--background-primary);
+  -webkit-app-region: no-drag;
+  transition: opacity 120ms ease-out, transform 160ms ease-out;
+}
+@starting-style {
+  .litegral-media {
+    opacity: 0;
+    transform: translateX(-14px);
+  }
+}
+.litegral-media:is(.is-closing, .is-away) {
+  opacity: 0;
+  transform: translateX(-14px);
+  pointer-events: none;
+}
+body.litegral-media-open .status-bar {
+  visibility: hidden;
+}
+body.litegral-media-at-end.is-hidden-frameless:not(.is-mobile) .titlebar-button-container.mod-right.mod-right {
+  background: var(--background-primary);
+}
+.litegral-media.is-drop::after {
+  content: "";
+  position: absolute;
+  inset: 8px;
+  border: 2px dashed var(--interactive-accent);
+  border-radius: 14px;
+  pointer-events: none;
+}
+.litegral-media-header {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--size-4-2);
+  height: var(--header-height);
+  margin-top: var(--size-4-1);
+  padding-inline: var(--size-4-5) var(--size-4-3);
+  -webkit-app-region: drag;
+}
+.litegral-media-header > * {
+  -webkit-app-region: no-drag;
+}
+.litegral-media.is-at-start .litegral-media-header {
+  padding-inline-start: calc(var(--frame-left-space, 0px) + 52px); /* the sidebar button */
+}
+.litegral-media.is-at-end .litegral-media-header {
+  padding-inline-end: calc(var(--frame-right-space, 0px) + var(--size-4-2)); /* the window's own buttons */
+}
+.litegral-media-heading {
+  display: flex;
+  align-items: center;
+  gap: var(--size-4-2);
+  margin-inline-start: calc(-1 * var(--size-4-2));
+  padding: 3px var(--size-4-2);
+  border-radius: var(--radius-s);
+  font-size: var(--font-ui-medium);
+  font-weight: var(--font-semibold);
+  color: var(--text-normal);
+  white-space: nowrap;
+  cursor: var(--cursor);
+}
+.litegral-media-heading:is(:hover, .is-open, :focus-visible) {
+  background: var(--background-modifier-hover);
+}
+.litegral-media-heading > span {
+  display: flex;
+}
+.litegral-media-heading svg {
+  width: 16px;
+  height: 16px;
+}
+.litegral-media-heading-arrow {
+  color: var(--text-faint);
+  opacity: 0;
+}
+.litegral-media-heading:is(:hover, .is-open, :focus-visible) .litegral-media-heading-arrow {
+  opacity: 1;
+}
+.litegral-media-search {
+  flex: 0 1 240px;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  margin-inline-start: auto;
+  padding-inline-start: 9px;
+  border-radius: var(--radius-m);
+  background: var(--background-modifier-hover);
+  color: var(--text-faint);
+}
+.litegral-media-search > span {
+  display: flex;
+}
+.litegral-media-search svg {
+  width: 14px;
+  height: 14px;
+}
+.litegral-media-search input[type="text"],
+.litegral-media-search input[type="text"]:is(:hover, :focus) {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  border: none;
+  box-shadow: none;
+  background: none;
+  font-size: var(--font-ui-small);
+}
+.litegral-media-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--size-4-1) var(--size-4-5) var(--size-4-8);
+  scrollbar-gutter: stable;
+}
+.litegral-media-grid {
+  position: relative;
+}
+.litegral-media-month {
+  position: absolute;
+  inset-inline-start: 0;
+  top: 0;
+  padding-top: 8px;
+  font-size: var(--font-ui-small);
+  font-weight: var(--font-medium);
+  color: var(--text-muted);
+}
+.litegral-media-tile {
+  position: absolute;
+  inset-inline-start: 0;
+  top: 0;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--background-secondary);
+  cursor: var(--cursor);
+}
+body.mod-rtl .litegral-media-tile {
+  left: 0;
+  right: auto;
+}
+.litegral-media-tile:focus-visible {
+  outline: 2px solid var(--interactive-accent);
+  outline-offset: 2px;
+}
+.litegral-media-tile::after { /* a faint edge, so a picture in the color of the page still has one */
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text-normal) 9%, transparent);
+  pointer-events: none;
+}
+.litegral-media-tile > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.litegral-media-tile.is-card {
+  display: flex;
+  flex-direction: column;
+  padding: var(--size-4-3);
+}
+.litegral-media-tile.is-card:hover {
+  background: var(--background-modifier-hover);
+}
+.litegral-media-card-icon {
+  color: var(--text-faint);
+}
+.litegral-media-card-icon svg {
+  width: 22px;
+  height: 22px;
+  stroke-width: 1.6;
+}
+.litegral-media-card-name {
+  display: -webkit-box;
+  margin-top: auto;
+  overflow: hidden;
+  font-size: var(--font-ui-small);
+  font-weight: var(--font-medium);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.litegral-media-card-type,
+.litegral-media-tile.is-card .litegral-media-used {
+  margin-top: 2px;
+  overflow: hidden;
+  font-size: var(--font-ui-smaller);
+  color: var(--text-faint);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.litegral-media-card-type {
+  text-transform: uppercase;
+}
+.litegral-media-pages {
+  text-transform: none;
+}
+/* A PDF is a sheet of paper that stands behind its name. */
+.litegral-media-page {
+  flex: 1;
+  min-height: 0;
+  margin: 4px 12% 0;
+  clip-path: inset(-20px -20px 0); /* the sheet ends where the name begins, its shadow stays */
+  animation: litegral-media-page 220ms ease-out;
+}
+.litegral-media-page img {
+  display: block;
+  width: 100%;
+  border-radius: 4px 4px 0 0;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 6%), 0 3px 14px rgb(0 0 0 / 16%);
+  transition: transform 160ms ease-out;
+}
+.theme-dark .litegral-media-page img {
+  filter: brightness(0.88); /* white paper is harsh in the dark */
+}
+.litegral-media-tile:is(:hover, :focus-visible) .litegral-media-page img {
+  transform: translateY(-4px);
+}
+.litegral-media-tile.has-page > .litegral-media-card-name {
+  margin: 0 calc(-1 * var(--size-4-3));
+  padding: var(--size-4-2) var(--size-4-3) 0;
+  border-top: 1px solid var(--background-modifier-border);
+  -webkit-line-clamp: 1;
+}
+.litegral-media-tile.has-page:hover {
+  background: var(--background-secondary);
+}
+@keyframes litegral-media-page {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.litegral-media-tile.is-card:is(:hover, :focus-visible) .litegral-media-card-type,
+.litegral-media-tile.is-card:not(:hover, :focus-visible) .litegral-media-caption {
+  display: none;
+}
+.litegral-media-tile:not(.is-card) .litegral-media-caption {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 34px 11px 9px;
+  background: linear-gradient(transparent, rgb(0 0 0 / 68%));
+  color: rgb(255 255 255 / 76%);
+  font-size: var(--font-ui-smaller);
+  line-height: 1.4;
+  opacity: 0;
+  transition: opacity 120ms ease-out;
+}
+.litegral-media-tile:is(:hover, :focus-visible) .litegral-media-caption {
+  opacity: 1;
+}
+.litegral-media-caption > div {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.litegral-media-name {
+  color: #fff;
+  font-weight: var(--font-medium);
+}
+.litegral-media-copy {
+  position: absolute;
+  inset-block-start: 7px;
+  inset-inline-end: 7px;
+  display: flex;
+  padding: 6px;
+  border-radius: 7px;
+  background: rgb(0 0 0 / 52%);
+  color: #fff;
+  opacity: 0;
+  transition: opacity 120ms ease-out;
+}
+.litegral-media-tile:is(:hover, :focus-visible) .litegral-media-copy,
+.litegral-media-copy.is-done {
+  opacity: 1;
+}
+.litegral-media-copy:hover {
+  background: rgb(0 0 0 / 78%);
+}
+.litegral-media-copy svg {
+  width: 14px;
+  height: 14px;
+}
+.litegral-media-hint {
+  display: flex;
+  align-items: center;
+  gap: var(--size-4-3);
+  margin-block: var(--size-4-1) var(--size-4-4);
+  padding: var(--size-4-3);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 12px;
+  background-color: var(--background-secondary);
+  font-size: var(--font-ui-smaller);
+  line-height: var(--line-height-tight);
+  color: var(--text-muted);
+}
+.litegral-media-hint-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background-color: color-mix(in srgb, var(--interactive-accent) 16%, transparent);
+  color: var(--interactive-accent);
+  --icon-size: 17px;
+}
+.litegral-media-hint-text {
+  flex: 1;
+  min-width: 0;
+}
+.litegral-media-hint-title {
+  margin-bottom: 2px;
+  font-size: var(--font-ui-small);
+  font-weight: var(--font-medium);
+  color: var(--text-normal);
+}
+.litegral-media-hint button {
+  flex: none;
+}
+.litegral-media-empty {
+  padding-top: 22vh;
+  text-align: center;
+  font-size: var(--font-ui-small);
+  color: var(--text-muted);
+}
+.litegral-media-empty svg {
+  width: 26px;
+  height: 26px;
+  margin-bottom: var(--size-4-2);
+  color: var(--text-faint);
+  stroke-width: 1.4;
+}
+.litegral-media-empty-tip {
+  margin-top: var(--size-2-2);
+  color: var(--text-faint);
+}
+.litegral-media-ghost {
+  position: fixed;
+  top: -1000px;
+  border-radius: 8px;
+}
+.litegral-media-viewer {
+  position: absolute;
+  inset: calc(var(--header-height) + var(--size-4-1)) 0 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--background-primary);
+  outline: none;
+}
+.litegral-media-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--size-4-2) var(--size-4-8);
+}
+.litegral-media-stage > :is(img, video) {
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 8px;
+}
+.litegral-media-stage > audio {
+  width: min(480px, 100%);
+}
+.litegral-media-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--size-2-1);
+  padding: var(--size-4-2) var(--size-4-4) var(--size-4-4);
+}
+.litegral-media-about {
+  flex: 1;
+  margin-inline-start: var(--size-4-2);
+  min-width: 0;
+  font-size: var(--font-ui-small);
+}
+.litegral-media-about > div {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.litegral-media-title {
+  font-weight: var(--font-medium);
+}
+.litegral-media-notes,
+.litegral-media-notes a {
+  color: var(--text-muted);
+}
+.litegral-media-notes a {
+  text-decoration: none;
+  cursor: var(--cursor);
+}
+.litegral-media-notes a:hover {
+  color: var(--text-normal);
+}
+@media (prefers-reduced-motion: reduce) {
+  .litegral-media,
+  .litegral-media-button,
+  .litegral-media-page img {
+    transition: none;
+  }
+  .litegral-media-page {
+    animation: none;
+  }
+}
+
 /* Lowercase interface: labels only, never what the user wrote or types. In the command list, names are in a plain
    span; in the note switcher, they are not. */
 .modal.litegral-lowercase,
@@ -1212,7 +1694,7 @@ body.litegral-focus .litegral-toc:not(.is-open) {
   .prompt .suggestion-title > span:not([class]), .search-empty-state, .pane-empty, .backlink-pane > .tree-item-self,
   .metadata-properties-heading, .metadata-add-button, .bases-toolbar .text-button-label,
   .mod-sidedock .workspace-tab-header:not([data-type="markdown"]) .workspace-tab-header-inner-title,
-  .litegral-tag, .litegral-list-title, .litegral-note-date, .litegral-heading-level, .litegral-lock-box, .litegral-slash, button
+  .litegral-tag, .litegral-list-title, .litegral-media-heading, .litegral-media-month, .litegral-media-hint, .litegral-media-empty, .litegral-note-date, .litegral-heading-level, .litegral-lock-box, .litegral-slash, button
 ) {
   text-transform: lowercase;
 }

@@ -173,9 +173,9 @@ const t = (n, ok, x = '') => {
         `[...app.setting.activeTab.containerEl.querySelectorAll('.setting-item:not(.setting-item-heading)')].filter(e=>!['Password','Windows Hello','Lock automatically'].includes(e.querySelector('.setting-item-name').textContent)).map(e=>[e.querySelector('.setting-item-name').textContent,!!e.querySelector('.checkbox-container.is-enabled'),e.classList.contains('is-disabled')])`,
       );
     let s = await T();
-    t('page: 20 switches, 3 unavailable', s.length === 20 && s.filter((x) => x[2]).length === 3, s);
+    t('page: 21 switches, 3 unavailable', s.length === 21 && s.filter((x) => x[2]).length === 3, s);
     await c.ev(
-      `(async()=>{for(let i=0;i<20;i++){const e=[...app.setting.activeTab.containerEl.querySelectorAll('.setting-item:not(.setting-item-heading)')].filter(e=>!['Password','Windows Hello','Lock automatically'].includes(e.querySelector('.setting-item-name').textContent))[i].querySelector('.checkbox-container:not(.is-enabled)');if(e){e.click();await new Promise(r=>setTimeout(r,120))}}})()`,
+      `(async()=>{for(let i=0;i<21;i++){const e=[...app.setting.activeTab.containerEl.querySelectorAll('.setting-item:not(.setting-item-heading)')].filter(e=>!['Password','Windows Hello','Lock automatically'].includes(e.querySelector('.setting-item-name').textContent))[i].querySelector('.checkbox-container:not(.is-enabled)');if(e){e.click();await new Promise(r=>setTimeout(r,120))}}})()`,
     );
     await sleep(500);
     s = await T();
@@ -184,7 +184,31 @@ const t = (n, ok, x = '') => {
       s.every((x) => x[1] && !x[2]),
       s,
     );
-    const r = await c.send('Page.captureScreenshot');
+    // search, and all at once
+    const E = 'app.setting.activeTab.containerEl';
+    const find = (q) => c.ev(`(()=>{const i=${E}.querySelector('.litegral-settings-bar input');i.value='${q}';i.dispatchEvent(new Event('input'));return [...${E}.querySelectorAll('.litegral-settings-group .setting-item')].filter(e=>e.offsetParent).map(e=>e.querySelector('.setting-item-name').textContent).join()+(${E}.querySelector('.litegral-settings-empty').offsetParent?'EMPTY':'')})()`);
+    const press = (label) => c.ev(`(async()=>{const b=[...${E}.querySelectorAll('.litegral-settings-bar button')].find(e=>e.textContent==='${label}');const was=b.disabled;b.click();await new Promise(r=>setTimeout(r,700));return was})()`);
+    const saved = () => c.ev(`${PL}.loadData().then(d=>JSON.stringify(d.options))`);
+    let q = await find('SLASH'); t('search finds one', q === 'Writing,Slash menu', q);
+    q = await find('sidebar tags'); t('search by words', /Tags in the sidebar/.test(q) && !/Slash/.test(q), q);
+    q = await find('zzz'); t('search finds nothing', q === 'EMPTY', q);
+    q = await find(''); t('search emptied', q.split(',').length >= 26, q);
+    await c.ev(`${PL}.setOptions({outline:false,lowercase:false}).then(()=>app.setting.activeTab.display())`); await sleep(400);
+    const own = await saved();
+    await press('Disable all'); s = await T(); t('disable all', s.length === 21 && s.every((x) => !x[1]), s);
+    t('nothing left on the page', await c.ev(`![...document.querySelectorAll('.litegral-media-button,.litegral-tags,.litegral-toc')].some(e=>e.offsetParent)`)); t('off is off', await press('Disable all') === true);
+    await c.ev(`([...activeDocument.querySelectorAll('.notice a')].at(-1).click(),1)`); await sleep(700);
+    s = await T(); t('undo', (await saved()) === own && s.filter((x) => !x[1]).length === 2, [await saved(), own]);
+    await press('Enable all'); s = await T(); t('enable all', s.every((x) => x[1] && !x[2]), s);
+    await c.ev(`(${PL}.setOptions({lowercase:false}).then(()=>app.setting.activeTab.display()),activeDocument.querySelectorAll('.notice').forEach(e=>e.remove()),1)`); await sleep(500);
+    await c.ev(`(${E}.scrollTop=0,1)`);
+    const pages = (await (await fetch(`http://127.0.0.1:${process.env.PORT}/json`)).json()).filter((p) => p.type === 'page');
+    const own_ = pages.find((p) => /settings/i.test(p.title)) ?? pages.find((p) => p.url === 'about:blank');
+    const r = !own_ ? await c.send('Page.captureScreenshot') : await new Promise((done) => {
+      const ws = new WebSocket(own_.webSocketDebuggerUrl);
+      ws.onopen = () => ws.send(JSON.stringify({ id: 1, method: 'Page.captureScreenshot' }));
+      ws.onmessage = (m) => { const d = JSON.parse(m.data); if (d.id === 1) { ws.close(); done(d); } };
+    });
     fs.writeFileSync(process.cwd() + '/opts-page.png', Buffer.from(r.result.data, 'base64'));
     await c.ev(`app.setting.close()`);
     await sleep(500);

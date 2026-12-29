@@ -10,6 +10,7 @@ import { HistoryButtons } from './layout/history-buttons.js';
 import { Panes } from './layout/panes.js';
 import { SidebarHeader } from './layout/sidebar-header.js';
 import { TopHover } from './layout/top-hover.js';
+import { Media } from './media/media.js';
 import { NOTES_VIEW, NOTE_ORDERS, NotesPanel } from './note-list/notes-view.js';
 import { PrivateNotes } from './private-notes/private-notes.js';
 import { OFF_AT_FIRST, OPTION_LIST, optionClass } from './settings/options.js';
@@ -40,6 +41,7 @@ export default class ProsePlugin extends Plugin {
       [null, this.notesPanel],
       ['panes', new Panes(this)],
       ['panes', new SidebarHeader(this)],
+      ['media', new Media(this)],
       ['compactTop', new HistoryButtons(this)],
       ['nearTop', new TopHover(this)],
       ['focusMode', new FocusMode(this)],
@@ -149,8 +151,12 @@ export default class ProsePlugin extends Plugin {
     await this.updateData({ noteOrder: order });
   }
 
-  async setOption(key, on) {
-    this.options[key] = on;
+  setOption(key, on) {
+    return this.setOptions({ [key]: on });
+  }
+
+  async setOptions(changes) {
+    Object.assign(this.options, changes);
     this.applyOptions();
     if (!this.isOn('tagList') && this.tagList.current) this.tagList.select(null);
     for (const leaf of this.app.workspace.getLeavesOfType(NOTES_VIEW)) leaf.view.refresh?.();

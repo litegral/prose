@@ -13,6 +13,7 @@ Calm first: fewer things on screen, nothing that moves or asks for attention. Ne
 - `src/editor/`: slash menu, headings, and the heading bars.
 - `src/layout/`: panes, sidebar header, tab bar and focus mode.
 - `src/note-list/`: the note list and its previews.
+- `src/media/`: the gallery of attachments.
 - `src/tags/`: tag list, icons and renaming.
 - `src/private-notes/`: encryption, dialogs and Windows Hello.
 - `src/settings/`: the options, the guide and the settings page.

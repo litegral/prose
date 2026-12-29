@@ -1,4 +1,4 @@
-import { Platform, PluginSettingTab, Setting, addIcon, setIcon } from 'obsidian';
+import { ButtonComponent, Notice, Platform, PluginSettingTab, SearchComponent, Setting, addIcon, setIcon } from 'obsidian';
 import { ON_MOBILE, OPTIONS, OPTION_LIST } from './options.js';
 
 const LINKS = [ // icon, label, address
@@ -17,6 +17,7 @@ const GUIDE = [ // icon, title, text, and true if it also applies on mobile
   ['panel-left', 'Sidebar', 'Each click on the sidebar button shows less: all panes, then the note list and editor, then only the editor.'],
   ['arrow-down-up', 'Sorting', 'Click the heading above the note list to sort by newest, recently edited or title.', true],
   ['hash', 'Tags', 'Type #tag anywhere in a note. Click a tag in the sidebar to see its notes, or Notes to see them all. A note you create there gets the tag. Write #work/clients to nest tags, and click the arrow to fold them. Right-click a tag to rename it in all notes.'],
+  ['images', 'Media', 'Click the pictures beside the vault name to see every file in your vault. Search by file name, or by the note a file is in. Drag one out to drop it into your note, or drop files from other apps on the button to add them. Click the heading for one kind of file, or for files that are not in any note.'],
   ['table-of-contents', 'Headings', 'Point at the small bars at the right edge of a note to see its headings, and click one to go there.'],
   ['smile-plus', 'Tag icons', 'Right-click a tag in the sidebar to change its icon.'],
   ['lock', 'Private notes', 'Right-click a note and choose Lock note. The title stays visible, and images in the note are not encrypted. Links inside a locked note do not follow when another note is renamed.', true],
@@ -60,22 +61,86 @@ function addAboutCard(containerEl, plugin, guide) {
   }
 }
 
+// Shows only the settings with every word of the query in their name, description or group.
+function filterSettings(containerEl, query) {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  let found = 0;
+  for (const group of containerEl.querySelectorAll('.litegral-settings-group')) {
+    const heading = group.querySelector('.setting-item-heading')?.textContent ?? '';
+    let shown = 0;
+    for (const item of group.querySelectorAll('.setting-item:not(.setting-item-heading)')) {
+      const text = `${heading} ${item.querySelector('.setting-item-info')?.textContent}`.toLowerCase();
+      const fits = words.every((word) => text.includes(word));
+      item.toggle(fits);
+      if (fits) shown++;
+    }
+    group.toggle(shown > 0);
+    found += shown;
+  }
+  containerEl.querySelector('.litegral-settings-empty').toggle(!found);
+}
+
 export function createSettingTab(plugin) {
   addIcon('litegral-kofi', KOFI_ICON);
   const guide = { open: false };
+  const usable = OPTION_LIST.map(([key]) => key).filter((key) => !Platform.isMobile || ON_MOBILE.has(key));
   return new class extends PluginSettingTab {
+    query = '';
+
+    hide() {
+      this.query = '';
+      super.hide();
+    }
+
+    redraw() {
+      const { scrollTop } = this.containerEl;
+      this.display();
+      this.containerEl.scrollTop = scrollTop;
+    }
+
+    addToolbar() {
+      const bar = this.containerEl.createDiv('litegral-settings-bar');
+      new SearchComponent(bar).setPlaceholder('Search Prose').setValue(this.query).onChange((query) => {
+        this.query = query;
+        filterSettings(this.containerEl, query);
+      });
+      for (const on of [true, false]) {
+        new ButtonComponent(bar)
+          .setButtonText(on ? 'Enable all' : 'Disable all')
+          .setDisabled(usable.every((key) => !!plugin.options[key] === on))
+          .onClick(() => this.setAll(on));
+      }
+    }
+
+    // One click changes every choice, so it can be taken back.
+    async setAll(on) {
+      const before = Object.fromEntries(usable.map((key) => [key, plugin.options[key]]));
+      await plugin.setOptions(Object.fromEntries(usable.map((key) => [key, on])));
+      this.redraw();
+      const notice = new Notice(createFragment((text) => {
+        text.appendText(on ? 'Everything is on. ' : 'Everything is off. ');
+        text.createEl('a', { text: 'Undo', attr: { role: 'button', tabindex: '0' } }).addEventListener('click', async () => {
+          notice.hide();
+          await plugin.setOptions(before);
+          if (this.containerEl.isConnected) this.redraw();
+        });
+      }), 10000);
+    }
+
     display() {
       const { containerEl } = this;
       containerEl.empty();
       addAboutCard(containerEl, plugin, guide);
+      this.addToolbar();
       for (const [group, all] of Object.entries(OPTIONS)) {
         const options = all.filter(([key]) => !Platform.isMobile || ON_MOBILE.has(key));
         if (!options.length) continue;
-        new Setting(containerEl).setName(group).setHeading();
+        const groupEl = containerEl.createDiv('litegral-settings-group');
+        new Setting(groupEl).setName(group).setHeading();
         for (const [key, name, description, needs] of options) {
           const available = !needs || plugin.isOn(needs);
           const parent = OPTION_LIST.find(([other]) => other === needs)?.[1];
-          new Setting(containerEl)
+          new Setting(groupEl)
             .setName(name)
             .setDesc(available ? description : `${description} Needs "${parent}".`)
             .setDisabled(!available)
@@ -85,19 +150,15 @@ export function createSettingTab(plugin) {
               .onChange(async (on) => {
                 await plugin.setOption(key, on);
                 if (key !== 'privateNotes' && !OPTION_LIST.some(([, , , other]) => other === key)) return;
-                const { scrollTop } = containerEl;
-                this.display(); // others depend on this one
-                containerEl.scrollTop = scrollTop;
+                this.redraw(); // others depend on this one
               }));
         }
         if (group === 'Private notes' && plugin.isOn('privateNotes')) {
-          plugin.privateNotes.addSettings(containerEl.createDiv(), () => {
-            const { scrollTop } = containerEl;
-            this.display();
-            containerEl.scrollTop = scrollTop;
-          });
+          plugin.privateNotes.addSettings(groupEl.createDiv(), () => this.redraw());
         }
       }
+      containerEl.createDiv({ cls: 'litegral-settings-empty', text: 'No settings found' });
+      filterSettings(containerEl, this.query);
     }
   }(plugin.app, plugin);
 }

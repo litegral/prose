@@ -62,7 +62,7 @@ async function run(name, port) {
   return passed;
 }
 
-const tests = names.map((name, i) => [name, 9500 + i]);
+const tests = names.map((name, i) => [name, (Number(process.env.FIRST_PORT) || 9500) + i]);
 const queue = tests.filter(([name]) => !ALONE.has(name));
 let failed = 0;
 await Promise.all(Array.from({ length: AT_ONCE }, async () => {

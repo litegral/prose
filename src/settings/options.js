@@ -17,7 +17,8 @@ export const OPTIONS = {
     ['capitalTags', 'Capitalize tags in the sidebar', 'Start each tag with a capital letter there. Your notes stay as you wrote them. Off shows tags exactly as typed.', 'tagList'],
     ['otherFiles', 'Canvases and bases in the note list', 'Show them next to your notes.'],
     ['cardImages', 'Images in the note list', 'Show small previews of a note\'s images.'],
-    ['quietVault', 'Minimal vault name', 'Show the vault switcher, help and settings buttons only on hover.'],
+    ['media', 'Media', 'A button beside the vault name opens all your pictures, PDFs and other files as a gallery.'],
+    ['quietVault', 'Minimal vault name', 'Show only the vault name, and the settings button on hover. Click the name to switch vaults.'],
   ],
   Interface: [
     ['lowercase', 'Lowercase interface', 'Show menus, buttons and other labels in lowercase. Your notes, their titles and tabs stay as you wrote them.'],

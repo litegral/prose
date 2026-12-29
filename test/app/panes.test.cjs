@@ -142,6 +142,7 @@ const t = (n, ok, x = '') => {
     `(()=>{const r=document.createRange();r.selectNodeContents(document.querySelector('.litegral-list-title'));return r.getBoundingClientRect().left})()`,
   );
   t('title clear of toggle', tt >= a.toggle.r, [tt, a.toggle]);
+  await c.ev(`app.workspace.saveLayout()`); // a width set by code is otherwise saved a little later, sometimes after the reload
   await reload();
   a = await m();
   t('2 panes kept after reload', !a.col && a.root.l === 300 && a.size === 300, a);

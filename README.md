@@ -1,60 +1,97 @@
 # Prose by Litegral
 
-A cleaner, calmer place to write in Obsidian. Prose tidies the window around your notes, and adds a few things that make writing nicer. Everything can be turned off on its own in the settings.
+Another way to use Obsidian, packed with all the goodies 🎁
 
-![Prose with the sidebar, the note list and a note](docs/images/overview.png)
+[![Prose demo](docs/images/film.webp)](https://github.com/litegral/prose/releases/download/1.1.0/prose-film.mp4)
 
-## What you get
+[Demo video with sound](https://github.com/litegral/prose/releases/download/1.1.0/prose-film.mp4) (1 minute)
 
-**Writing**
+## Features
 
-- **Titles without a second title.** The first line of a note is its title, and the file name follows it. Notes you named yourself keep their name.
-- **Quiet headings.** Type `#` and a space, and the `#` disappears. A small H1 beside the heading lets you change it.
-- **Slash menu.** Type `/` for headings, lists, to-dos, tables and more. Shortcuts work too: `/2` for a second-level heading, `/-` for a list.
-- **Focus mode.** Close the sidebars, and everything but your note fades while you type. Move the mouse to bring it back.
-- **Headings beside the note.** Small bars at the right edge show where you are. Point at them for the list.
-- **Temporary blank notes.** A new note you leave empty disappears.
+Each feature can be turned off in the settings.
 
-**Sidebar**
+### Tags
 
-- **Note list** with a preview, images, tags and dates, next to your canvases and bases.
-- **Nested tags** that fold. A note you create while viewing a tag gets that tag. Right-click a tag to rename it in every note, with undo.
-- **Tag icons**, chosen by meaning. This happens on your computer.
+![Nested tags in the sidebar](docs/images/tags.png)
 
-**Private notes**
+- Tags are listed in the sidebar. Click one to see its notes.
+- Nested tags, like `#travel/trains`, can be folded.
+- Each tag gets an icon based on its meaning. You can change it.
+- Notes created while viewing a tag get that tag.
+- Rename a tag in all notes, with undo.
 
-- Lock a note with a password. On Windows you can also use Windows Hello.
+### Media gallery
 
-![The slash menu in the light theme](docs/images/slash-menu.png)
+![Media gallery](docs/images/gallery.png)
+
+- Shows all images, PDFs, audio, video and other files in your vault.
+- Search by file name, or by the name of a note that uses the file.
+- Drag files into your note, copy images, rename and delete.
+- Filter by type, or show files that are not in any note.
+
+### Private notes
+
+![Locked note](docs/images/private-note.png)
+
+- Lock a note with a password. The text is encrypted in the file.
+- Unlock with Windows Hello on Windows.
+- Read [the limits](#about-private-notes) before you use it.
+
+### Note list
+
+![Note list with a canvas](docs/images/canvas.png)
+
+- Shows a preview, tags, images and the date of each note.
+- Includes canvases and bases.
+- Sort by newest, recently edited or title.
+
+### Editor
+
+![Slash menu](docs/images/slash-menu.png)
+
+- **Titles:** the file is named after the first line of the note.
+- **Headings:** the `#` is hidden. Click the small H1 beside a heading to change its level.
+- **Slash menu:** type `/` to insert headings, lists, tables and more. Shortcuts work too, like `/2` for a second-level heading.
+- **Table of contents:** hover over the bars at the right edge to see the headings.
+- **Focus mode:** hides everything but the note while you type with the sidebars closed.
+- **Blank notes:** new notes left empty are removed.
 
 ## Install
 
-In Obsidian, open **Settings → Community plugins → Browse**, search for **Prose by Litegral**, then install and enable it.
+Prose is not in the community plugin list yet. For now, install it with [BRAT](https://github.com/TfTHacker/obsidian42-brat).
 
-To install it by hand, download `main.js`, `manifest.json` and `styles.css` from the latest release into `.obsidian/plugins/prose-by-litegral/` in your vault, then enable the plugin.
+1. Open **Settings → Community plugins → Browse**, then install and enable **BRAT**.
+2. In BRAT's settings, click **Add beta plugin**.
+3. Paste `https://github.com/litegral/prose` and select **Latest version**.
+4. Keep **Enable after installing the plugin** on, and click **Add plugin**.
 
-Prose needs Obsidian 1.16.2 or later on a computer. It is tested on Windows. macOS and Linux should work, but have not been tested on a real machine.
+<details>
+<summary>Manual install</summary>
 
-## Private notes
+1. Download `main.js`, `manifest.json` and `styles.css` from the [latest release](https://github.com/litegral/prose/releases/latest).
+2. Put them in `.obsidian/plugins/prose-by-litegral/` in your vault.
+3. Restart Obsidian, open **Settings → Community plugins**, and enable **Prose by Litegral**.
 
-![A locked note](docs/images/private-note.png)
+</details>
 
-Right-click a note and choose **Lock note**. Its text is encrypted in the file with AES-256-GCM, with a key protected by your password (PBKDF2, 600,000 rounds). Notes lock again after 5 minutes, or a time you choose.
+Requires Obsidian 1.16.2 or later on desktop. Tested on Windows. Not yet tested on macOS and Linux.
 
-Please know before you rely on it:
+## About private notes
 
-- **There is no way to recover a forgotten password.** Keep it somewhere safe.
-- The file name, properties, dates and images of a locked note are **not** encrypted.
-- Locking a note removes its older versions from Obsidian's File recovery. Copies made elsewhere before that, such as in a sync service, a backup or Git, stay readable.
-- You need Prose to read a locked note, so remove the lock from your notes before you uninstall it.
-- It has not been reviewed by a security expert.
+Right-click a note and choose **Lock note**. The text is encrypted with AES-256-GCM. The key is protected by your password (PBKDF2, 600,000 rounds). Notes lock again after 5 minutes, or a time you choose.
 
-## Good to know
+- **A forgotten password cannot be recovered.**
+- The file name, properties, dates and images are not encrypted.
+- Locking a note removes its older versions from File recovery. Copies in sync services, backups or Git are not removed.
+- Locked notes can only be read with Prose. Remove the locks before you uninstall it.
+- The encryption has not been reviewed by a security expert.
 
-- **Prose never uses the network.** No account, no tracking, no ads. The links in the settings open in your browser.
-- **Outside your vault:** if you turn on Windows Hello, Prose starts Windows PowerShell to show the prompt, and Windows keeps a key for it. Prose reads no other files outside your vault.
-- **Obsidian's internals:** some features rely on parts of Obsidian that are not documented for plugins, so an Obsidian update can break them until Prose is updated. If something looks wrong, turn that feature off in the settings, and please open an issue.
-- If you use another plugin that changes the sidebar, tabs or titles, turn off the matching feature in one of them.
+## Privacy and compatibility
+
+- Prose does not use the network and does not track anything.
+- Windows Hello uses Windows PowerShell to show the prompt, and Windows stores a key for it. Prose reads no other files outside your vault.
+- Some features use undocumented parts of Obsidian and may break after an Obsidian update. If that happens, turn the feature off and open an issue.
+- If another plugin changes the sidebar, tabs or titles, turn off the matching feature in one of them.
 
 ## Development
 
@@ -69,7 +106,7 @@ npm run test:app   # tests in a temporary copy of Obsidian; yours is not touched
 
 ## Support
 
-If you enjoy Prose, you can [support it on Ko-fi](https://ko-fi.com/litegral).
+[Ko-fi](https://ko-fi.com/litegral)
 
 ## License
 

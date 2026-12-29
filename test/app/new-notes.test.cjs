@@ -150,6 +150,9 @@ run('nw', 85000, async (a) => {
     `[...document.querySelectorAll('.litegral-note-card:has(.litegral-note-type)')].map(c=>c.innerText.replace(/\\n+/g,' | '))`,
   );
   r('other cards', bodies);
+  ok('date first', bodies.every((b) => /\d{4} · (Canvas|Base)$/.test(b)), bodies);
+  const pressed = await ev(`(()=>{const rules=[...document.styleSheets].flatMap(s=>{try{return [...s.cssRules]}catch{return []}}).filter(r=>r.selectorText==='.litegral-note-card.is-active:active');return rules.length})()`);
+  ok('a click on the open note answers', pressed === 1, pressed);
   ok(
     'canvas and base text',
     bodies.some((b) => b.includes('Plan the trip, Weekly review')) &&

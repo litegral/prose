@@ -199,12 +199,13 @@ class NotesView extends ItemView {
       mtime: null,
     };
     const footerEl = el.createDiv('litegral-note-date');
+    card.dateEl = footerEl.createSpan(); // first on every card, so the dates line up
     const other = OTHER_FILES[file.extension];
     if (other) {
+      footerEl.createSpan({ text: ' · ' });
       setIcon(footerEl.createSpan('litegral-note-type'), other.icon);
-      footerEl.createSpan({ text: `${other.label} · ` });
+      footerEl.createSpan({ text: other.label });
     }
-    card.dateEl = footerEl.createSpan();
     const open = (evt) => {
       this.markActive(file); // at once, so the highlight does not dip while the note loads
       this.app.workspace.getLeaf(Keymap.isModEvent(evt)).openFile(file, { active: true });
