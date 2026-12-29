@@ -1,0 +1,1224 @@
+/* Patch: no repeated note name in the bar under the tabs (desktop notes only).
+   Collapsed rather than display:none, because F2 rename needs to focus it. */
+body:not(.is-mobile, .litegral-no-compact-top) .workspace-leaf-content[data-type="markdown"] > .view-header .view-header-title:not(:focus-within) {
+  max-width: 0;
+  padding: 0;
+}
+
+/* Drop the trailing "/" after the last folder while the name is collapsed. */
+body:not(.is-mobile, .litegral-no-compact-top) .workspace-leaf-content[data-type="markdown"] > .view-header
+  .view-header-title-parent:has(+ .view-header-title:not(:focus-within)) > .view-header-breadcrumb-separator:last-child {
+  display: none;
+}
+
+/* Patch: minimalist left sidebar (desktop).
+   The panel tabs become a labelled list, and the Files button row is hidden. */
+body:not(.is-mobile, .litegral-no-panes) .mod-primary-split .workspace-tabs.mod-top {
+  --sidebar-tab-text-display: block;
+  --tab-outline-width: 0px;
+  --nav-item-background-active: transparent;
+}
+
+/* Patch: two sidebar panes (desktop). The panel list becomes a navbar hung on the left, outside the
+   sidebar's own box, in space made by a margin. The open panel fills the box itself.
+   main.js sets litegral-nav-hidden; the margin moves in step with Obsidian's own 140ms slide. */
+body:not(.is-mobile, .litegral-no-panes) {
+  --litegral-nav-width: 170px;
+}
+body:not(.is-mobile, .litegral-no-panes) .workspace > .mod-primary-split {
+  max-width: calc(100% - var(--litegral-nav-width) - 200px); /* always leaves some editor */
+  margin-inline-start: var(--litegral-nav-width);
+  transition: margin 140ms var(--anim-motion-swing);
+  /* While sliding, the list is cut off at the editor but the navbar is not. */
+  overflow: visible !important;
+  clip-path: inset(0 0 0 calc(-1 * var(--litegral-nav-width)));
+}
+body.mod-rtl:not(.is-mobile, .litegral-no-panes) .workspace > .mod-primary-split {
+  clip-path: inset(0 calc(-1 * var(--litegral-nav-width)) 0 0);
+}
+body:not(.is-mobile, .litegral-no-panes).litegral-nav-hidden .workspace > .mod-primary-split,
+body:not(.is-mobile, .litegral-no-panes) .workspace > .mod-primary-split.is-sidedock-collapsed {
+  margin-inline-start: 0;
+}
+@starting-style {
+  body:not(.is-mobile, .litegral-no-panes) .workspace > .mod-primary-split {
+    margin-inline-start: 0;
+  }
+}
+body:not(.is-mobile, .litegral-no-panes) .mod-primary-split .workspace-tabs.mod-top {
+  overflow: visible;
+}
+body:not(.is-mobile, .litegral-no-panes) .mod-primary-split .workspace-tabs.mod-top > .workspace-tab-header-container,
+body:not(.is-mobile, .litegral-no-panes) .workspace-split.mod-primary-split > .workspace-sidedock-vault-profile {
+  position: absolute;
+  inset-inline-start: calc(-1 * var(--litegral-nav-width));
+  width: var(--litegral-nav-width);
+  transition: visibility 140ms;
+}
+body:not(.is-mobile, .litegral-no-panes).litegral-nav-hidden .mod-primary-split .workspace-tabs.mod-top > .workspace-tab-header-container,
+body:not(.is-mobile, .litegral-no-panes).litegral-nav-hidden .workspace-split.mod-primary-split > .workspace-sidedock-vault-profile {
+  visibility: hidden;
+}
+body:not(.is-mobile, .litegral-no-panes) .mod-primary-split .workspace-tabs.mod-top > .workspace-tab-header-container {
+  top: 0;
+  height: 100%;
+  padding: calc(var(--header-height) + var(--size-4-1)) var(--size-4-2) 44px; /* room for the vault row */
+  border-inline-end: 1px solid var(--background-modifier-border);
+}
+body:not(.is-mobile, .litegral-no-panes) .workspace-split.mod-primary-split > .workspace-sidedock-vault-profile {
+  bottom: 0;
+  z-index: 1; /* above the navbar */
+  border-inline-end: 1px solid var(--background-modifier-border);
+}
+
+/* Tags in the navbar, in the style of the panel buttons; nested ones are indented. They scroll on
+   their own if there are many. */
+body:not(.is-mobile, .litegral-no-panes, .litegral-no-tag-list) .mod-primary-split .workspace-tabs.mod-top > .workspace-tab-header-container:has(> .litegral-tags) {
+  flex-direction: column;
+}
+body:not(.is-mobile, .litegral-no-panes, .litegral-no-tag-list) .mod-primary-split .workspace-tabs.mod-top > .workspace-tab-header-container:has(> .litegral-tags) > .workspace-tab-header-container-inner {
+  flex: 0 0 auto;
+}
+.litegral-tags {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+  margin-top: var(--size-4-4);
+  overflow-y: auto;
+  -webkit-app-region: no-drag;
+}
+.litegral-tags::-webkit-scrollbar {
+  display: none;
+}
+.litegral-tag {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  height: 28px;
+  margin-bottom: 2px;
+  overflow: hidden;
+  transition: height 160ms var(--anim-motion-swing), margin 160ms var(--anim-motion-swing), opacity 120ms ease-in-out, visibility 160ms;
+  gap: var(--size-4-2);
+  padding-inline: calc(6px + var(--depth) * 14px) 6px;
+  border-radius: var(--radius-s);
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+  cursor: var(--cursor);
+}
+.litegral-tag:hover {
+  background-color: var(--background-modifier-hover);
+}
+.litegral-tag:focus-visible {
+  outline: 2px solid var(--background-modifier-border-focus);
+  outline-offset: -2px;
+}
+.litegral-tag-icon {
+  display: flex;
+  --icon-size: var(--icon-s);
+  --icon-stroke: var(--icon-s-stroke-width);
+}
+.litegral-tag.is-folded {
+  height: 0;
+  margin-bottom: 0;
+  opacity: 0;
+  visibility: hidden;
+}
+.litegral-tag-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+body:not(.litegral-no-capital-tags, .litegral-lowercase) .litegral-tag-name::first-letter {
+  text-transform: uppercase; /* like the buttons above and the list's heading */
+}
+/* At the end of the row, so all icons stay in line. */
+.litegral-tag-arrow {
+  display: grid;
+  flex: 0 0 20px;
+  place-items: center;
+  height: 20px;
+  border-radius: var(--radius-s);
+  color: var(--text-faint);
+  opacity: 0;
+  transition: opacity 100ms ease-in-out;
+  --icon-size: 14px;
+}
+.litegral-tag:is(:hover, :focus-visible) > .litegral-tag-arrow {
+  opacity: 1;
+}
+.litegral-tag-arrow:hover {
+  color: var(--text-normal);
+}
+.litegral-tag-arrow > svg {
+  transition: transform 160ms var(--anim-motion-swing);
+}
+.litegral-tag[aria-expanded="true"] > .litegral-tag-arrow > svg {
+  transform: rotate(90deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .litegral-tag,
+  .litegral-tag-arrow > svg {
+    transition: none;
+  }
+}
+/* Tags in notes: the icon is drawn over the "#", which stays there unseen. Source mode shows the "#". */
+:is(.is-live-preview, .markdown-rendered) .litegral-tag-hash {
+  position: relative;
+  padding-inline-end: 0.72em; /* an inline block would let the line break between the icon and the name */
+  color: transparent;
+}
+:is(.is-live-preview, .markdown-rendered) .litegral-tag-hash::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 1.05em;
+  background-color: var(--tag-color);
+  mask: var(--litegral-tag-icon) center / contain no-repeat;
+  pointer-events: none;
+}
+.litegral-icon-option {
+  display: flex;
+  align-items: center;
+  gap: var(--size-4-3);
+}
+/* While a tag's notes are listed, the tag is the bright one instead of Notes. */
+.workspace-tab-header-container:has(.workspace-tab-header.is-active[data-type="litegral-notes"]) > .litegral-tags > .litegral-tag.is-active {
+  color: var(--text-normal);
+}
+body:not(.is-mobile, .litegral-no-panes, .litegral-no-tag-list) .mod-primary-split .workspace-tabs.mod-top > .workspace-tab-header-container:has(> .litegral-tags.is-filtering) .workspace-tab-header.is-active[data-type="litegral-notes"] :is(.workspace-tab-header-inner-title, .workspace-tab-header-inner-icon) {
+  color: var(--text-muted);
+}
+/* Obsidian's own Tags panel is not needed next to these. It shows only if opened by command. */
+body:not(.is-mobile, .litegral-no-panes, .litegral-no-tag-list) .mod-primary-split .workspace-tab-header-container:has(> .litegral-tags) .workspace-tab-header[data-type="tag"]:not(.is-active) {
+  display: none;
+}
+
+/* Header of the list pane: the panel's name and the new-note button. */
+body:not(.is-mobile, .litegral-no-panes) .workspace-tabs > .litegral-list-header {
+  display: flex;
+  flex: 0 0 var(--header-height);
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--size-4-2);
+  padding-inline: 18px var(--size-4-3); /* in line with the card text */
+  background-color: var(--sidebar-tab-container-background);
+  transition: padding 140ms var(--anim-motion-swing);
+  -webkit-app-region: drag;
+}
+body:not(.is-mobile, .litegral-no-panes).litegral-nav-hidden .workspace-tabs > .litegral-list-header {
+  padding-inline-start: calc(var(--frame-left-space, 0px) + 46px); /* room for the toggle button */
+}
+/* Icon and name. For the note list it is a button that opens the sort menu; its box reaches past the text
+   so the text stays in line with the cards. */
+.litegral-list-heading {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  height: 28px;
+  margin-inline-start: -6px;
+  padding-inline: 6px;
+  border-radius: var(--radius-s);
+}
+.litegral-list-heading.has-menu {
+  cursor: var(--cursor);
+  -webkit-app-region: no-drag;
+}
+.litegral-list-heading.has-menu:is(.is-hovered, .is-open) {
+  background-color: var(--background-modifier-hover);
+}
+.litegral-list-heading:focus-visible {
+  outline: 2px solid var(--background-modifier-border-focus);
+  outline-offset: -2px;
+}
+.litegral-list-icon,
+.litegral-list-arrow {
+  display: flex;
+  flex: 0 0 auto;
+  color: var(--text-muted);
+  --icon-size: var(--icon-s);
+  --icon-stroke: var(--icon-s-stroke-width);
+}
+.litegral-list-icon > svg {
+  width: var(--icon-s);
+  height: var(--icon-s);
+}
+.litegral-list-arrow {
+  margin-inline-start: -3px;
+  opacity: 0;
+  transition: opacity 100ms ease-in-out;
+  --icon-size: 14px;
+}
+.litegral-list-heading:not(.has-menu) > .litegral-list-arrow {
+  display: none;
+}
+.litegral-list-heading:is(.is-hovered, :focus-visible, .is-open) > .litegral-list-arrow {
+  opacity: 1;
+}
+.litegral-list-title {
+  overflow: hidden;
+  color: var(--text-normal);
+  font-size: var(--font-ui-small);
+  font-weight: var(--font-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+body:not(.is-mobile, .litegral-no-panes) .workspace {
+  position: relative;
+}
+/* Pinned to the window's corner, above the icons of the panel list. */
+body:not(.is-mobile, .litegral-no-panes) .workspace > .sidebar-toggle-button.mod-left,
+body:not(.is-mobile, .litegral-no-panes) .mod-primary-split .workspace-tabs.mod-top > .workspace-tab-header-container > .sidebar-toggle-button {
+  position: absolute;
+  top: 0;
+  inset-inline: calc(var(--frame-left-space, 0px) + 11px) auto;
+  width: auto;
+  margin: 0;
+  padding-inline: 0;
+  z-index: var(--layer-sidedock);
+}
+/* With only the list showing, the button shows the icon of what is listed and turns into the sidebar
+   button on hover, so there are never two icons in a row. */
+.litegral-toggle-badge {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--text-muted);
+  opacity: 0;
+  pointer-events: none;
+}
+.litegral-toggle-badge > svg {
+  width: var(--icon-m);
+  height: var(--icon-m);
+  stroke-width: var(--icon-m-stroke-width);
+}
+.litegral-toggle-badge,
+.sidebar-toggle-button:has(> .litegral-toggle-badge) > .clickable-icon > svg {
+  transition: opacity 120ms ease-in-out;
+}
+body:not(.is-mobile, .litegral-no-panes).litegral-nav-hidden .workspace.is-left-sidedock-open > .sidebar-toggle-button.mod-left:not(.is-hovered, :has(:focus-visible)):has(> .litegral-toggle-badge > svg) > .clickable-icon > svg {
+  opacity: 0;
+}
+body:not(.is-mobile, .litegral-no-panes).litegral-nav-hidden .workspace.is-left-sidedock-open > .sidebar-toggle-button.mod-left:not(.is-hovered, :has(:focus-visible)) > .litegral-toggle-badge {
+  opacity: 1;
+}
+body:not(.is-mobile, .litegral-no-panes).litegral-nav-hidden .workspace:has(> .sidebar-toggle-button.mod-left) .litegral-list-icon {
+  display: none;
+}
+/* With the sidebar closed, the note tabs make room for it. */
+body:not(.is-mobile, .litegral-no-panes) .workspace:not(.is-left-sidedock-open):has(> .sidebar-toggle-button.mod-left) > .mod-root .workspace-tabs.mod-top-left-space > .workspace-tab-header-container {
+  padding-inline-start: calc(var(--frame-left-space, 0px) + 46px);
+}
+/* Two actions: the pen creates a note and has a background under the cursor; the arrow opens a menu and only
+   gets brighter. The arrow keeps its place while hidden, so the pen never moves. */
+.litegral-new {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  border-radius: var(--radius-s);
+  -webkit-app-region: no-drag;
+}
+.litegral-new > .clickable-icon {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  --icon-size: var(--icon-m);
+  --icon-stroke: var(--icon-m-stroke-width);
+}
+.litegral-new > .litegral-new-more,
+.litegral-new > .litegral-new-more:hover {
+  background-color: transparent;
+}
+.litegral-new > .litegral-new-note:hover {
+  background-color: var(--background-modifier-hover);
+}
+.litegral-new > .clickable-icon:hover,
+.litegral-new.is-open > .litegral-new-more {
+  color: var(--text-normal);
+}
+.litegral-new > .litegral-new-more {
+  position: relative;
+  width: 20px;
+  opacity: 0;
+  transition: opacity 100ms ease-in-out;
+  --icon-size: 14px;
+}
+.litegral-new:is(.is-hovered, .is-open, :has(:focus-visible)) > .litegral-new-more {
+  opacity: 1;
+}
+body:not(.is-mobile, .litegral-no-panes) .mod-primary-split .workspace-tabs.mod-top .workspace-tab-header-spacer {
+  display: none;
+}
+
+/* Tabs as a vertical list. */
+body:not(.is-mobile, .litegral-no-panes) .mod-primary-split .workspace-tabs.mod-top .workspace-tab-header-container-inner {
+  flex: 1 1 100%;
+  flex-direction: column;
+  align-items: stretch; /* here and below, some themes size these for a horizontal bar */
+  gap: 2px;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+body:not(.is-mobile, .litegral-no-panes) .mod-primary-split .workspace-tabs.mod-top .workspace-tab-header {
+  flex: 0 0 auto;
+  height: 28px;
+  color: var(--text-muted);
+}
+body:not(.is-mobile, .litegral-no-panes) .mod-primary-split .workspace-tabs.mod-top .workspace-tab-header-inner {
+  justify-content: flex-start;
+  gap: var(--size-4-2);
+  width: 100%;
+  height: 100%;
+  padding: 0 6px;
+}
+body:not(.is-mobile, .litegral-no-panes) .mod-primary-split .workspace-tabs.mod-top .workspace-tab-header.is-active:not(:hover) {
+  background-color: transparent;
+}
+body:not(.is-mobile, .litegral-no-panes) .mod-primary-split .workspace-tabs.mod-top .workspace-tab-header.is-active .workspace-tab-header-inner-title {
+  color: var(--text-normal);
+}
+
+/* These actions stay available by shortcut, right-click or command palette. */
+body:not(.is-mobile, .litegral-no-panes) .mod-primary-split .workspace-leaf-content[data-type="file-explorer"] > .view-content > .nav-header,
+body:not(.is-mobile, .litegral-no-panes) .mod-primary-split .workspace-leaf-content[data-type="file-explorer"] > .nav-header {
+  display: none;
+}
+
+/* Patch: while the left sidebar is open, the main pane is a sheet with rounded left corners
+   and the sidebar is the flat surface behind it (desktop). No lines are needed between them.
+   With split panes, only those along the left edge are rounded. */
+body:not(.is-mobile, .litegral-no-rounded-editor) .workspace.is-left-sidedock-open > .mod-root {
+  --tab-outline-width: 0px;
+}
+body:not(.is-mobile, .litegral-no-rounded-editor) .workspace.is-left-sidedock-open > .mod-primary-split > .workspace-leaf-resize-handle:not(:hover, .is-active) {
+  border-color: transparent;
+}
+body:not(.is-mobile, .litegral-no-rounded-editor) .workspace.is-left-sidedock-open > .mod-root > :nth-child(1 of .workspace-tabs, .workspace-split) {
+  background-color: var(--background-secondary);
+}
+body:not(.is-mobile, .litegral-no-rounded-editor) .workspace.is-left-sidedock-open > .mod-root > :nth-child(1 of .workspace-tabs, .workspace-split) > .workspace-tab-container,
+body:not(.is-mobile, .litegral-no-rounded-editor) .workspace.is-left-sidedock-open > .mod-root > :nth-child(1 of .workspace-tabs, .workspace-split).mod-horizontal > .workspace-tabs > .workspace-tab-container {
+  border-start-start-radius: var(--radius-l);
+  border-end-start-radius: var(--radius-l);
+}
+
+/* Patch: note tabs are separate rounded labels instead of browser tabs joined to the page (desktop).
+   The current one has the same highlight as the open note's card. Stacked tabs are left alone. */
+body:not(.is-mobile, .litegral-no-separate-tabs) .workspace-split.mod-root .workspace-tabs:not(.mod-stacked) > .workspace-tab-header-container {
+  --tab-outline-width: 0px;
+  --tab-background-active: transparent;
+  --tab-background-hover: transparent;
+  --tab-inner-background-active: var(--background-modifier-hover);
+  --tab-inner-background-hover: color-mix(in srgb, var(--background-modifier-hover) 50%, transparent);
+  --tab-divider-color: transparent;
+  --tab-radius: var(--radius-m);
+}
+body:not(.is-mobile, .litegral-no-separate-tabs) .workspace-split.mod-root .workspace-tabs:not(.mod-stacked) > .workspace-tab-header-container > .workspace-tab-header-container-inner {
+  height: 28px;
+  margin-block: calc((var(--header-height) - 28px) / 2);
+  padding-block: 0;
+}
+body:not(.is-mobile, .litegral-no-separate-tabs) .workspace-split.mod-root .workspace-tabs:not(.mod-stacked) > .workspace-tab-header-container .workspace-tab-header {
+  padding: 0 2px;
+}
+body:not(.is-mobile, .litegral-no-separate-tabs) .workspace-split.mod-root .workspace-tabs:not(.mod-stacked) > .workspace-tab-header-container .workspace-tab-header-inner {
+  border-radius: var(--tab-radius);
+  padding-inline-start: var(--size-4-2);
+}
+
+/* Back and forward buttons at the start of the tab bar. */
+.litegral-history {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  margin-inline-end: var(--size-4-1);
+  -webkit-app-region: no-drag;
+}
+.litegral-history > button.clickable-icon {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  --icon-size: var(--icon-s);
+  --icon-stroke: var(--icon-s-stroke-width);
+}
+.litegral-history > button.clickable-icon:disabled {
+  background-color: transparent;
+  opacity: 0.35;
+}
+/* The pair above each note is no longer needed. */
+.workspace:has(.litegral-history) .mod-root .view-header-nav-buttons {
+  display: none;
+}
+
+/* Patch: the new-tab and tab-list buttons and the row above a note show only while the cursor is
+   near the top of the window (desktop). main.js sets litegral-near-top. The row keeps its space, so
+   the note never jumps. Lower split panes show theirs while their own top is hovered.
+   Menus, keyboard focus and F2 rename also keep them visible. */
+body:not(.is-mobile, .litegral-no-near-top) .mod-root .workspace-tab-header-container > :is(.workspace-tab-header-new-tab, .workspace-tab-header-tab-list),
+body:not(.is-mobile, .litegral-no-near-top) .mod-root .view-header > :is(.view-header-left, .view-header-title-container, .view-actions) {
+  transition: opacity 120ms ease-in-out;
+}
+body:not(.is-mobile, .litegral-no-near-top, .litegral-near-top) .mod-root .workspace-tabs.mod-top > .workspace-tab-header-container:not(:has(.has-active-menu)) > :is(.workspace-tab-header-new-tab, .workspace-tab-header-tab-list):not(:focus-within),
+body:not(.is-mobile, .litegral-no-near-top) .mod-root .workspace-tabs:not(.mod-top, :has(> .workspace-tab-header-container:hover, .view-header:hover)) > .workspace-tab-header-container:not(:has(.has-active-menu)) > :is(.workspace-tab-header-new-tab, .workspace-tab-header-tab-list):not(:focus-within),
+body:not(.is-mobile, .litegral-no-near-top, .litegral-near-top) .mod-root .workspace-tabs.mod-top .view-header:not(:has(:focus-visible, .view-header-title:focus-within, .has-active-menu)) > :is(.view-header-left, .view-header-title-container, .view-actions),
+body:not(.is-mobile, .litegral-no-near-top) .mod-root .workspace-tabs:not(.mod-top, :has(> .workspace-tab-header-container:hover, .view-header:hover)) .view-header:not(:has(:focus-visible, .view-header-title:focus-within, .has-active-menu)) > :is(.view-header-left, .view-header-title-container, .view-actions) {
+  opacity: 0;
+}
+
+/* Patch: no reading-view and more-options buttons above notes (desktop). Right-clicking the note's
+   tab has both. More options is always last; buttons added by other plugins stay. */
+body:not(.is-mobile, .litegral-no-compact-top) .mod-root .workspace-leaf-content[data-type="markdown"] > .view-header > .view-actions > :is(.mod-view-mode, .view-action:last-child) {
+  display: none;
+}
+
+/* Patch: with those gone, the row above a note is dropped so the text starts higher (main window).
+   It stays if another plugin has a button in it (the bookmark button is Obsidian's, and hidden). F2 then renames in Obsidian's own dialog. */
+body:not(.is-mobile, .litegral-no-compact-top) .workspace:has(.litegral-history) .mod-root .workspace-leaf-content[data-type="markdown"] > .view-header:not(:has(> .view-actions > .view-action:not(.mod-view-mode, .mod-bookmark, :last-child))) {
+  display: none;
+}
+/* An empty tab has nothing to act on, so its row goes too. */
+body:not(.is-mobile, .litegral-no-compact-top) .workspace:has(.litegral-history) .mod-root .workspace-leaf-content[data-type="empty"] > .view-header {
+  display: none;
+}
+/* A heading on the first line needs no gap above it. */
+body:not(.is-mobile, .litegral-no-compact-top) .mod-root .markdown-source-view.mod-cm6 .cm-content > .cm-line.HyperMD-header:first-child {
+  padding-top: 0;
+}
+
+/* Patch: quiet vault row at the bottom of the sidebar (desktop). Just a faint vault name;
+   hovering shows the switcher arrow, help and settings. */
+body:not(.is-mobile, .litegral-no-quiet-vault) .workspace-split.mod-primary-split .workspace-sidedock-vault-profile {
+  border-top: none;
+  padding: var(--size-4-1) var(--size-4-2) var(--size-4-2);
+}
+body:not(.is-mobile, .litegral-no-quiet-vault) .workspace-split.mod-primary-split .workspace-sidedock-vault-profile .workspace-drawer-vault-switcher {
+  padding-inline: var(--size-4-2);
+}
+body:not(.is-mobile, .litegral-no-quiet-vault) .workspace-split.mod-primary-split .workspace-sidedock-vault-profile .workspace-drawer-vault-switcher-icon {
+  order: 1;
+}
+body:not(.is-mobile, .litegral-no-quiet-vault) .workspace-split.mod-primary-split .workspace-sidedock-vault-profile:not(:hover, :focus-within, :has(.has-active-menu)) {
+  --vault-profile-color: var(--text-faint);
+  --vault-profile-font-weight: var(--font-normal);
+}
+body:not(.is-mobile, .litegral-no-quiet-vault) .workspace-split.mod-primary-split .workspace-sidedock-vault-profile:not(:hover, :focus-within, :has(.has-active-menu)) :is(.workspace-drawer-vault-switcher-icon, .workspace-drawer-vault-actions) {
+  opacity: 0;
+}
+
+/* Patch: quiet status bar (desktop). No box, just a faint word count; hovering shows the rest.
+   The background matches what is underneath, so text scrolling behind stays readable. */
+body:not(.is-mobile, .litegral-no-quiet-status) .status-bar {
+  --status-bar-background: var(--background-primary);
+  --status-bar-border-width: 0;
+  --status-bar-text-color: var(--text-faint);
+}
+body:not(.is-mobile, .litegral-no-quiet-status) .horizontal-main-container:has(> .workspace.is-right-sidedock-open) ~ .status-bar {
+  --status-bar-background: var(--background-secondary);
+}
+body:not(.is-mobile, .litegral-no-quiet-status) .status-bar:hover {
+  --status-bar-text-color: var(--text-muted);
+}
+/* The word count stays in the corner and the rest opens to its left. */
+body:not(.is-mobile, .litegral-no-quiet-status) .status-bar > .plugin-word-count {
+  order: 1;
+}
+/* Only while there is a word count to hover. Sync errors and other plugins' items always show. */
+body:not(.is-mobile, .litegral-no-quiet-status) .status-bar:not(:hover):has(> .plugin-word-count:not([style*="none"])) > :is(.plugin-backlink, .plugin-editor-status, .plugin-sync:not(:has(.mod-error))),
+body:not(.is-mobile, .litegral-no-quiet-status) .status-bar:not(:hover) > .plugin-word-count > .status-bar-item-segment:nth-child(2) {
+  display: none;
+}
+body:not(.is-mobile, .litegral-no-quiet-status) .status-bar:not(:hover) > .plugin-word-count > .status-bar-item-segment {
+  margin-inline-end: 0;
+}
+
+/* Focus mode: while typing with the sidebars closed, everything around the note fades and the window takes the
+   note's color. The focus-mode feature sets litegral-focus. */
+.mod-root .workspace-tabs:not(.mod-stacked) > .workspace-tab-header-container > *,
+.mod-root .view-header > *,
+.workspace > .sidebar-toggle-button,
+.titlebar-button-container,
+.status-bar {
+  transition: opacity 200ms ease-in-out;
+}
+.mod-root .workspace-tab-header-container,
+.mod-root .view-header,
+.workspace,
+.titlebar {
+  transition: background-color 200ms ease-in-out, border-color 200ms ease-in-out;
+}
+body.litegral-focus .mod-root .workspace-tabs:not(.mod-stacked) > .workspace-tab-header-container > *,
+body.litegral-focus .mod-root .view-header > *,
+body.litegral-focus .workspace > .sidebar-toggle-button,
+body.litegral-focus .titlebar-button-container,
+body.litegral-focus .status-bar {
+  opacity: 0;
+}
+body.litegral-focus :is(.workspace, .titlebar, .workspace-ribbon, .mod-root .workspace-tab-header-container, .mod-root .view-header) {
+  border-color: transparent;
+  background-color: var(--background-primary);
+}
+@media (prefers-reduced-motion: reduce) {
+  .mod-root .workspace-tab-header-container,
+  .mod-root .view-header,
+  .workspace,
+  .titlebar {
+    transition: none;
+  }
+}
+
+/* Turned off in settings. */
+body:is(.litegral-no-tag-list, .litegral-no-panes) .litegral-tags {
+  display: none;
+}
+
+/* Notes panel: a list of cards with title, body preview, images and creation date. */
+.workspace-leaf-content[data-type="litegral-notes"] > .litegral-notes {
+  padding: var(--size-4-1) var(--size-4-2) var(--size-4-6);
+}
+/* No scrollbar, so the space is the same on both sides of the cards. */
+.workspace-leaf-content[data-type="litegral-notes"] > .litegral-notes::-webkit-scrollbar {
+  display: none;
+}
+/* Cards without images are all the same height: three text lines plus the date, even when the note is empty.
+   Cards with images fit their content instead, so the date sits right under the images. */
+.litegral-note-card {
+  --card-padding: 10px; /* with the list's own padding, lines the text up with the icons above */
+  --card-date-gap: var(--size-4-2);
+  --title-size: calc(var(--font-ui-small) + 1px);
+  --body-size: var(--font-ui-smaller);
+  --date-size: calc(var(--font-ui-smaller) - 1px);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  height: calc(1.4 * (2 * var(--title-size) + var(--body-size) + var(--date-size)) + 2px + var(--card-date-gap) + 2 * var(--card-padding));
+  padding: var(--card-padding);
+  border-radius: var(--radius-m);
+  font-size: var(--font-ui-small);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  cursor: var(--cursor);
+}
+.litegral-note-card + .litegral-note-card {
+  margin-top: 5px;
+}
+/* A hairline between cards, as wide as the text; it steps aside next to a highlighted card. */
+.litegral-note-card + .litegral-note-card::before {
+  content: "";
+  position: absolute;
+  top: -3px;
+  inset-inline: var(--card-padding);
+  height: 1px;
+  background-color: var(--background-modifier-border);
+  pointer-events: none;
+}
+/* Inactive: no tint, muted title. Hover adds the tint; the open note has the tint and a normal title.
+   Pressing a note, or hovering the open one, uses a stronger tint, so a click ends on the color it began with. */
+.litegral-note-card:is(:hover, .is-active) {
+  background-color: var(--background-modifier-hover);
+}
+.litegral-note-card:is(:active, .is-active:hover) {
+  background-color: color-mix(in srgb, var(--mono-100) 12%, transparent);
+}
+.litegral-note-card:is(:hover, .is-active)::before,
+.litegral-note-card:is(:hover, .is-active) + .litegral-note-card::before {
+  opacity: 0;
+}
+.litegral-note-card:focus-visible {
+  outline: 2px solid var(--background-modifier-border-focus);
+  outline-offset: -2px;
+}
+.litegral-note-title,
+.litegral-note-body {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+.litegral-note-title {
+  color: var(--text-muted);
+  font-size: var(--title-size);
+  font-weight: var(--font-semibold);
+}
+.litegral-note-card.is-active > .litegral-note-title {
+  color: var(--text-normal);
+}
+.litegral-note-body {
+  margin-top: 2px;
+  color: var(--text-muted);
+  font-size: var(--body-size);
+}
+.litegral-note-card.has-long-title .litegral-note-body {
+  -webkit-line-clamp: 1;
+}
+.litegral-note-body:empty {
+  display: none;
+}
+/* A row of small thumbnails under the body; they narrow only if the sidebar is too slim. */
+.litegral-note-card.has-images {
+  height: auto;
+}
+.litegral-note-images {
+  display: none;
+}
+.litegral-note-card.has-images > .litegral-note-images {
+  display: flex;
+  flex-shrink: 0;
+  gap: var(--size-4-1);
+  margin-top: var(--size-4-2);
+  overflow: hidden;
+}
+.litegral-note-images > img {
+  flex: 0 1 72px;
+  min-width: 0;
+  height: 56px;
+  max-width: none;
+  margin: 0;
+  border-radius: var(--radius-s);
+  background-color: var(--background-modifier-hover);
+  object-fit: cover;
+}
+.litegral-note-date {
+  margin-top: auto; /* pinned to the bottom of the card */
+  flex-shrink: 0;
+  color: var(--text-faint);
+  font-size: var(--date-size);
+}
+.litegral-note-card.has-images > .litegral-note-date {
+  margin-top: var(--card-date-gap);
+}
+.litegral-notes-empty {
+  padding: 10px;
+  color: var(--text-faint);
+  font-size: var(--font-ui-small);
+}
+
+/* Card at the top of the settings page: about, links and guide. */
+.litegral-about {
+  margin-bottom: var(--size-4-8);
+  padding: var(--size-4-4);
+  border-radius: var(--radius-l);
+  background-color: var(--setting-items-background, var(--background-modifier-hover));
+}
+.litegral-about-header {
+  display: flex;
+  align-items: center;
+  gap: var(--size-4-3);
+}
+.litegral-about-logo {
+  display: flex;
+  flex: 0 0 44px;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  border-radius: var(--radius-m);
+  background-color: var(--interactive-accent);
+  color: var(--text-on-accent);
+  --icon-size: 22px;
+}
+.litegral-about-title {
+  font-size: var(--font-ui-medium);
+  font-weight: var(--font-semibold);
+}
+.litegral-about-version {
+  margin-inline-start: var(--size-4-2);
+  color: var(--text-faint);
+  font-size: var(--font-ui-smaller);
+  font-weight: var(--font-normal);
+}
+.litegral-about-description,
+.litegral-guide-text {
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  line-height: var(--line-height-tight);
+}
+.litegral-about-description {
+  margin-top: 2px;
+}
+.litegral-about-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--size-4-2);
+  margin-top: var(--size-4-4);
+}
+.litegral-about-link {
+  display: flex;
+  align-items: center;
+  gap: var(--size-4-2);
+  padding: 6px var(--size-4-3);
+  border-radius: var(--radius-m);
+  background-color: var(--background-modifier-hover);
+  color: var(--text-normal);
+  font-size: var(--font-ui-small);
+  text-decoration: none;
+}
+.litegral-about-link:hover {
+  background-color: color-mix(in srgb, var(--mono-100) 12%, transparent);
+  color: var(--text-normal);
+}
+.litegral-about-icon,
+.litegral-guide-arrow {
+  display: flex;
+  flex: 0 0 auto;
+  color: var(--text-muted);
+  --icon-size: var(--icon-s);
+  --icon-stroke: var(--icon-s-stroke-width);
+}
+.litegral-about-icon[data-icon="litegral-kofi"] {
+  color: #ff6433; /* Ko-fi's own color */
+  --icon-size: 18px;
+}
+.litegral-guide {
+  margin-top: var(--size-4-4);
+  padding-top: var(--size-4-3);
+  border-top: 1px solid var(--background-modifier-border);
+}
+.litegral-guide > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--size-4-2);
+  font-size: var(--font-ui-small);
+  list-style: none;
+  cursor: var(--cursor);
+}
+.litegral-guide > summary::-webkit-details-marker {
+  display: none;
+}
+.litegral-guide-arrow {
+  margin-inline-start: auto;
+  transition: transform 120ms ease-in-out;
+}
+.litegral-guide[open] .litegral-guide-arrow {
+  transform: rotate(90deg);
+}
+.litegral-guide-row {
+  display: flex;
+  gap: var(--size-4-3);
+  margin-top: var(--size-4-3);
+}
+.litegral-guide-row > .litegral-about-icon {
+  margin-top: 2px;
+}
+.litegral-guide-name {
+  font-size: var(--font-ui-small);
+}
+
+/* Private notes: the lock screen inside a note, and the same look for the dialogs. */
+.view-content.litegral-is-locked > :not(.litegral-lock) {
+  display: none !important;
+}
+.litegral-lock {
+  display: flex;
+  height: 100%;
+  overflow: auto;
+  padding: var(--size-4-8);
+  background-color: var(--background-primary);
+}
+.litegral-lock-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: 280px;
+  margin: auto;
+  text-align: center;
+}
+.litegral-lock > .litegral-lock-box {
+  padding-bottom: 8vh; /* a little above the middle looks centered */
+  animation: litegral-lock-in 180ms ease-out;
+}
+@keyframes litegral-lock-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .litegral-lock > .litegral-lock-box {
+    animation: none;
+  }
+}
+.litegral-lock-tile {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: var(--size-4-4);
+  border-radius: 16px;
+  background-color: color-mix(in srgb, var(--interactive-accent) 16%, transparent);
+  color: var(--interactive-accent);
+  --icon-size: 24px;
+  --icon-stroke: 1.75px;
+}
+.litegral-lock-title {
+  max-width: 100%;
+  color: var(--text-normal);
+  font-size: var(--font-ui-large);
+  font-weight: var(--font-semibold);
+  line-height: var(--line-height-tight);
+  overflow-wrap: anywhere;
+}
+.litegral-lock-text {
+  margin-top: var(--size-4-1);
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+  line-height: var(--line-height-tight);
+}
+.litegral-lock-hello,
+.litegral-lock-form {
+  width: 100%;
+  margin-top: var(--size-4-6);
+}
+.litegral-lock-box button {
+  width: 100%;
+  height: 36px;
+  border-radius: var(--radius-m);
+  box-shadow: none;
+}
+.litegral-lock-box button:not(.mod-cta) {
+  background-color: color-mix(in srgb, var(--mono-100) 10%, transparent);
+}
+.litegral-lock-box button:not(.mod-cta):hover {
+  background-color: color-mix(in srgb, var(--mono-100) 15%, transparent);
+}
+.litegral-lock-hello {
+  gap: var(--size-4-2);
+}
+.litegral-lock-icon {
+  display: flex;
+  --icon-size: 18px;
+}
+.litegral-lock-or {
+  display: flex;
+  align-items: center;
+  gap: var(--size-4-3);
+  width: 100%;
+  margin-top: var(--size-4-4);
+  color: var(--text-faint);
+  font-size: var(--font-ui-smaller);
+}
+.litegral-lock-or::before,
+.litegral-lock-or::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid var(--background-modifier-border);
+}
+.litegral-lock-or + .litegral-lock-form {
+  margin-top: var(--size-4-4);
+}
+.litegral-lock-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-4-2);
+}
+.litegral-lock-form > input:is([type="password"], [type="text"]) {
+  width: 100%;
+  height: 36px;
+  border-color: transparent;
+  border-radius: var(--radius-m);
+  background-color: var(--background-modifier-hover);
+  text-align: center;
+}
+.litegral-lock-form > input:is([type="password"], [type="text"]):focus {
+  border-color: var(--interactive-accent);
+  box-shadow: none;
+}
+.litegral-lock-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: var(--size-4-2);
+  font-size: var(--font-ui-small);
+}
+.litegral-lock-note {
+  margin: var(--size-4-2) 0;
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  line-height: var(--line-height-tight);
+}
+.litegral-lock-error {
+  color: var(--text-error);
+  font-size: var(--font-ui-smaller);
+}
+.litegral-lock-error:empty {
+  display: none;
+}
+.litegral-lock-box.is-busy {
+  opacity: 0.6;
+  pointer-events: none;
+}
+.modal.litegral-lock-modal {
+  width: 360px;
+  padding: var(--size-4-8) var(--size-4-6) var(--size-4-6);
+}
+/* Shown in the corner while a private note is open. */
+.view-content > .litegral-lock-now {
+  position: absolute;
+  z-index: 2;
+  top: var(--size-4-2);
+  inset-inline-end: var(--size-4-4);
+  color: var(--text-faint);
+}
+.view-content > .litegral-lock-now:hover {
+  color: var(--text-normal);
+}
+/* A locked note's card: blacked-out words in place of the preview, on the same two lines. */
+.litegral-censored-line {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: calc(1em * var(--line-height-tight));
+}
+.litegral-censored-line > span {
+  flex: 1 1 0;
+  height: 0.72em;
+  border-radius: 4px;
+  background-color: color-mix(in srgb, var(--mono-100) 13%, transparent);
+}
+.litegral-note-card.has-long-title .litegral-censored-line + .litegral-censored-line {
+  display: none;
+}
+/* A locked note embedded in another note. */
+.litegral-lock-embed {
+  display: flex;
+  align-items: center;
+  gap: var(--size-4-2);
+  color: var(--text-muted);
+  --icon-size: var(--icon-s);
+}
+
+/* The first heading is the title, so Obsidian's inline title would only repeat it. */
+.litegral-has-h1 .inline-title {
+  display: none;
+}
+
+/* Sort button inside the note list. Next to the navbar, the heading above the list does this instead. */
+.litegral-notes > .litegral-notes-sort {
+  gap: 2px;
+  height: 26px;
+  margin-bottom: var(--size-4-1);
+  padding-inline: 10px 6px;
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+}
+.litegral-notes-sort-arrow {
+  display: flex;
+  --icon-size: 14px;
+}
+body:not(.is-mobile, .litegral-no-panes) .mod-primary-split .workspace-tabs.mod-top .litegral-notes > .litegral-notes-sort {
+  display: none;
+}
+
+/* Tags in a card's preview: icon and name on a faint label, quieter than in the note. */
+.litegral-note-tag {
+  padding: 0 5px;
+  border-radius: var(--radius-s);
+  background-color: var(--background-modifier-hover);
+  white-space: nowrap;
+}
+.litegral-note-tag-icon {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin-inline-end: 3px;
+  background-color: currentColor;
+  mask: var(--litegral-tag-icon) center / contain no-repeat;
+  vertical-align: -0.13em;
+}
+.litegral-note-type {
+  display: inline-block;
+  margin-inline-end: 4px;
+  vertical-align: -2px;
+  --icon-size: 12px;
+}
+
+/* Headings beside the note: a bar for each, within the note's margin so they never cover text. The list opens over them. */
+.view-content > .litegral-toc {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  inset-inline-end: 14px; /* clear of the scrollbar */
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  max-height: 70%;
+  padding-block: var(--size-4-2);
+  padding-inline-start: 4px;
+  transform: translateY(-50%);
+  transition: opacity 200ms ease-in-out;
+}
+.litegral-toc.is-empty,
+.litegral-is-locked > .litegral-toc {
+  display: none;
+}
+.litegral-toc-bars {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  max-height: 60vh;
+  overflow: hidden;
+  transition: opacity 120ms ease-in-out;
+}
+/* All bars are the same length, which keeps them calm; the list shows the levels. Each is drawn inside its own
+   row, and rows get closer together when there are many. */
+.litegral-toc-bar {
+  display: flex;
+  flex: 0 1 12px;
+  align-items: center;
+  min-height: 4px;
+}
+.litegral-toc-bar::before {
+  content: "";
+  width: 14px;
+  height: 2px;
+  border-radius: 1px;
+  background-color: color-mix(in srgb, var(--mono-100) 20%, transparent);
+  transition: background-color 150ms ease-in-out;
+}
+.litegral-toc-bar.is-current::before {
+  background-color: color-mix(in srgb, var(--mono-100) 75%, transparent);
+}
+.litegral-toc-list {
+  position: absolute;
+  top: 50%;
+  inset-inline-end: 0;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: 260px;
+  max-height: 60vh;
+  padding: var(--size-4-2);
+  overflow-y: auto;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-l);
+  background-color: var(--background-primary);
+  box-shadow: var(--shadow-s);
+  opacity: 0;
+  transform: translate(4px, -50%);
+  visibility: hidden;
+  transition: opacity 120ms ease-in-out, transform 120ms ease-in-out, visibility 120ms;
+}
+.litegral-toc.is-open > .litegral-toc-list {
+  opacity: 1;
+  transform: translate(0, -50%);
+  visibility: visible;
+}
+.litegral-toc.is-open > .litegral-toc-bars {
+  opacity: 0;
+}
+.litegral-toc-item {
+  padding: 3px 8px;
+  padding-inline-start: calc(8px + var(--depth) * 12px);
+  overflow: hidden;
+  border-radius: var(--radius-s);
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  line-height: 1.5;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: var(--cursor);
+}
+.litegral-toc-item:hover {
+  background-color: var(--background-modifier-hover);
+}
+.litegral-toc-item:is(:hover, .is-current) {
+  color: var(--text-normal);
+}
+body.litegral-focus .litegral-toc:not(.is-open) {
+  opacity: 0;
+}
+
+/* Slash menu: icon, name, and the Markdown it writes, faint on the right. */
+.litegral-slash {
+  width: 240px;
+}
+.litegral-slash .suggestion-item.litegral-slash-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 8px;
+  font-size: var(--font-ui-small);
+}
+.litegral-slash-icon {
+  display: flex;
+  flex: 0 0 auto;
+  color: var(--text-muted);
+  --icon-size: var(--icon-s);
+  --icon-stroke: var(--icon-s-stroke-width);
+}
+.litegral-slash-name {
+  flex: 1;
+}
+.litegral-slash-hint {
+  color: var(--text-faint);
+  font-size: var(--font-ui-smaller);
+  white-space: nowrap;
+}
+.is-mobile .litegral-slash {
+  width: auto;
+}
+
+/* The level of the heading being edited, in the margin. As tall as the first line of the heading, to sit at its middle.
+   It takes the place of the fold arrow, except on a folded heading. */
+.litegral-heading-pill {
+  position: absolute;
+  inset-inline-start: -30px;
+  display: inline-flex; /* inline, or it would start below the line */
+  align-items: center;
+  justify-content: flex-end;
+  width: 26px;
+  height: 1lh;
+  user-select: none;
+}
+.litegral-heading-level {
+  padding: 2px 4px;
+  border-radius: var(--radius-s);
+  color: var(--text-faint);
+  font-family: var(--font-interface);
+  font-size: 11px;
+  font-style: normal;
+  font-weight: var(--font-medium);
+  letter-spacing: 0;
+  line-height: 1.3;
+  cursor: var(--cursor);
+}
+.litegral-heading-level:is(:hover, .is-open) {
+  background-color: var(--background-modifier-hover);
+  color: var(--text-normal);
+}
+.cm-editor:not(.cm-focused) .litegral-heading-pill:not(:has(.is-open)),
+.cm-line:has(> .cm-fold-indicator.is-collapsed) .litegral-heading-pill,
+.cm-line:has(.litegral-heading-pill) > .cm-fold-indicator:not(.is-collapsed) {
+  display: none;
+}
+
+.notice .litegral-undo {
+  display: block;
+  margin-top: var(--size-4-2);
+}
+
+/* Lowercase interface: labels only, never what the user wrote or types. In the command list, names are in a plain
+   span; in the note switcher, they are not. */
+.modal.litegral-lowercase,
+.litegral-lowercase :is(
+  .menu, .tooltip, .notice, .status-bar, .empty-state, .modal-title, .modal-button-container, .prompt-instructions,
+  .prompt .suggestion-title > span:not([class]), .search-empty-state, .pane-empty, .backlink-pane > .tree-item-self,
+  .metadata-properties-heading, .metadata-add-button, .bases-toolbar .text-button-label,
+  .mod-sidedock .workspace-tab-header:not([data-type="markdown"]) .workspace-tab-header-inner-title,
+  .litegral-tag, .litegral-list-title, .litegral-note-date, .litegral-heading-level, .litegral-lock-box, .litegral-slash, button
+) {
+  text-transform: lowercase;
+}
+.litegral-lowercase input::placeholder {
+  text-transform: lowercase;
+}
+.litegral-lowercase :is(input, textarea, [contenteditable], code, kbd, .setting-hotkey, .empty-state-hotkey, .menu-item-hotkey) {
+  text-transform: none;
+}

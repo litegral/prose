@@ -1,0 +1,365 @@
+import { Component, ItemView, Keymap, Menu, debounce, moment, setIcon } from 'obsidian';
+import { BLANK_NOTES, DRAFT_NAME, NOTE_ORDER, PRIVATE_KEYS, TAG_FILTER } from '../events.js';
+import { NAME_LENGTH, findTitle, isNamedAfter, templateCheck, toFilename } from '../notes.js';
+import { isLockedText } from '../private-notes/encryption.js';
+import { noteTags } from '../tags/note-tags.js';
+import { CARD_TAG, OTHER_FILES, addCensoredText, createdTime, noteImages, toPreview } from './preview.js';
+
+export const NOTES_VIEW = 'litegral-notes';
+const NOTES_BATCH = 50;
+
+export const NOTE_ORDERS = { // key -> label, icon; the first is the default
+  created: ['Newest first', 'calendar'],
+  edited: ['Recently edited', 'clock'],
+  title: ['Title A to Z', 'arrow-down-az'],
+};
+
+const NAME_ORDER = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+
+// Sidebar panel: every note as a card with title, body preview, images and creation date.
+class NotesView extends ItemView {
+  constructor(leaf, plugin) {
+    super(leaf);
+    this.plugin = plugin;
+    this.navigation = false;
+    this.cards = new Map(); // TFile -> card
+    this.limit = NOTES_BATCH;
+    this.draft = null; // { file, name } while an H1 is being typed
+    this.frame = null;
+  }
+
+  getViewType() { return NOTES_VIEW; }
+  getDisplayText() { return 'Notes'; }
+  getIcon() { return 'notebook-text'; }
+
+  async onOpen() {
+    this.contentEl.empty();
+    this.contentEl.addClass('litegral-notes');
+    // Shown where the heading above the list is not: on mobile, in the right sidebar and with "Three panes" off.
+    this.sortEl = this.contentEl.createEl('button', { cls: 'clickable-icon litegral-notes-sort', attr: { 'aria-haspopup': 'menu' } });
+    this.sortLabelEl = this.sortEl.createSpan();
+    setIcon(this.sortEl.createSpan('litegral-notes-sort-arrow'), 'chevron-down');
+    this.sortEl.addEventListener('click', () => this.plugin.showOrderMenu(this.sortEl));
+    this.listEl = this.contentEl.createDiv('litegral-notes-list');
+    this.emptyEl = this.contentEl.createDiv({ cls: 'litegral-notes-empty', text: 'No notes yet' });
+
+    const { vault, metadataCache, workspace } = this.app;
+    // Changes to the list itself show on the next frame; edits inside notes can wait a moment.
+    for (const name of ['create', 'delete', 'rename']) {
+      this.registerEvent(vault.on(name, () => this.refreshSoon()));
+    }
+    this.registerEvent(workspace.on(BLANK_NOTES, () => this.refreshSoon()));
+    this.queueRefresh = debounce(() => this.refresh(), 150);
+    this.registerEvent(vault.on('modify', () => this.queueRefresh()));
+    this.registerEvent(workspace.on(DRAFT_NAME, (file, name) => this.setDraft(file, name)));
+    // "resolved" covers startup, when links can be looked up only after the cards first appear.
+    for (const name of ['changed', 'resolved']) {
+      this.registerEvent(metadataCache.on(name, () => this.queueRefresh()));
+    }
+    this.registerEvent(workspace.on(PRIVATE_KEYS, () => {
+      for (const [file, card] of this.cards) if (this.plugin.privateNotes.files.has(file)) this.loadBody(card, file);
+    }));
+    for (const name of [TAG_FILTER, NOTE_ORDER]) {
+      this.registerEvent(workspace.on(name, () => {
+        this.limit = NOTES_BATCH;
+        this.contentEl.scrollTop = 0;
+        this.refresh();
+      }));
+    }
+    this.registerEvent(workspace.on('file-open', () => this.markActive()));
+
+    // More cards are added as the list nears its end, so large vaults stay fast.
+    this.registerDomEvent(this.contentEl, 'scroll', () => this.fill());
+    // A new sidebar width can wrap titles differently; this also fires when the panel is shown.
+    const observer = new ResizeObserver(() => {
+      this.fitCards();
+      this.fill();
+    });
+    observer.observe(this.contentEl);
+    this.register(() => observer.disconnect());
+
+    this.refresh();
+  }
+
+  async onClose() {
+    this.queueRefresh.cancel();
+    window.cancelAnimationFrame(this.frame);
+    this.cards.clear();
+  }
+
+  // One refresh per frame, however many files changed at once.
+  refreshSoon() {
+    this.frame ??= window.requestAnimationFrame(() => {
+      this.frame = null;
+      this.refresh();
+    });
+  }
+
+  setDraft(file, name) {
+    const previous = this.draft?.file;
+    this.draft = name ? { file, name } : null;
+    for (const changed of new Set([previous, file])) {
+      const card = this.cards.get(changed);
+      if (!card) continue;
+      card.titleEl.setText(this.titleOf(changed));
+      this.fitCards([card]);
+    }
+  }
+
+  // The whole first line if the file is named after it, because the name may be cut short.
+  titleOf(file) {
+    if (this.draft?.file === file) return this.draft.name;
+    const card = this.cards.get(file);
+    return (card?.name === file.basename && card.title) || file.basename;
+  }
+
+  // Splits a note into what its card shows as title and as body.
+  fillCard(card, file, text) {
+    const lines = text.split(/\r?\n/, 1000);
+    const found = this.plugin.isOn('titles') && findTitle(lines.length, (n) => lines[n - 1]);
+    const isDraft = this.draft?.file === file;
+    const isNamed = found && isNamedAfter(file.basename, found.title);
+    // With a number at the end, a short name says more than the title does.
+    const isShown = isNamed && (file.basename === toFilename(found.title) || found.title.length > NAME_LENGTH);
+    card.title = isShown ? found.title : null;
+    if (found && !found.h1 && (isDraft || isNamed)) lines.splice(found.line - 1, 1);
+    else lines.length = 0;
+    this.drawBody(card, file, toPreview(lines.length ? lines.join('\n') : text));
+    this.showTitle(card, file);
+  }
+
+  showTitle(card, file) {
+    const title = this.titleOf(file);
+    if (card.titleEl.textContent === title) return;
+    card.titleEl.setText(title);
+    this.fitCards([card]);
+  }
+
+  refresh() {
+    const { noteOrder, blankNotes, tagList } = this.plugin;
+    const byName = (a, b) => NAME_ORDER.compare(a.file.basename, b.file.basename);
+    const isTemplate = templateCheck(this.app);
+    const others = this.plugin.isOn('otherFiles')
+      ? Object.keys(OTHER_FILES).filter((type) => this.app.viewRegistry.isExtensionRegistered(type)) : [];
+    const files = this.app.vault.getFiles()
+      .filter(({ extension }) => extension === 'md' || others.includes(extension))
+      .filter((file) => !blankNotes.isHidden(file) && tagList.includes(file) && !isTemplate(file))
+      .map((file) => ({
+        file,
+        time: noteOrder === 'edited' ? file.stat.mtime : createdTime(this.app, file), // also the date on the card
+        isNew: blankNotes.notes.has(file), // on top until it has a name
+      }))
+      .sort((a, b) => b.isNew - a.isNew
+        || (noteOrder === 'title' ? byName(a, b) : b.time - a.time)
+        || b.file.stat.mtime - a.file.stat.mtime // Windows can give quick successive notes the same creation time
+        || a.file.path.localeCompare(b.file.path));
+    this.total = files.length;
+    this.emptyEl.toggle(files.length === 0);
+    const [order] = NOTE_ORDERS[noteOrder];
+    if (this.sortLabelEl.textContent !== order) this.sortLabelEl.setText(order);
+
+    const shown = files.slice(0, this.limit);
+    const keep = new Set(shown.map(({ file }) => file));
+    for (const [file, card] of this.cards) {
+      if (keep.has(file)) continue;
+      card.el.remove();
+      this.cards.delete(file);
+    }
+    shown.forEach(({ file, time }, i) => {
+      const card = this.cards.get(file) ?? this.createCard(file);
+      this.updateCard(card, file, time);
+      const current = this.listEl.children[i];
+      if (current !== card.el) this.listEl.insertBefore(card.el, current ?? null);
+    });
+    this.markActive();
+    this.fitCards();
+  }
+
+  fill() {
+    const { scrollTop, clientHeight, scrollHeight } = this.contentEl;
+    if (!clientHeight || this.limit >= this.total) return;
+    if (scrollTop + clientHeight < scrollHeight - 600) return;
+    this.limit += NOTES_BATCH;
+    this.refresh();
+  }
+
+  createCard(file) {
+    const el = createDiv({ cls: 'litegral-note-card', attr: { role: 'button', tabindex: '0' } });
+    const card = {
+      el,
+      titleEl: el.createDiv('litegral-note-title'),
+      bodyEl: el.createDiv('litegral-note-body'),
+      imagesEl: el.createDiv('litegral-note-images'),
+      dateEl: null,
+      images: '',
+      text: '', // the preview, and what it was last drawn from
+      drawn: null,
+      name: null, // the file name it was loaded with
+      title: null, // the whole first line, if the file is named after it
+      mtime: null,
+    };
+    const footerEl = el.createDiv('litegral-note-date');
+    const other = OTHER_FILES[file.extension];
+    if (other) {
+      setIcon(footerEl.createSpan('litegral-note-type'), other.icon);
+      footerEl.createSpan({ text: `${other.label} · ` });
+    }
+    card.dateEl = footerEl.createSpan();
+    const open = (evt) => {
+      this.markActive(file); // at once, so the highlight does not dip while the note loads
+      this.app.workspace.getLeaf(Keymap.isModEvent(evt)).openFile(file, { active: true });
+    };
+    el.addEventListener('click', open);
+    el.addEventListener('auxclick', (evt) => { if (evt.button === 1) open(evt); });
+    el.addEventListener('mousedown', (evt) => { if (evt.button === 1) evt.preventDefault(); });
+    el.addEventListener('keydown', (evt) => {
+      if (evt.key !== 'Enter' && evt.key !== ' ') return;
+      evt.preventDefault();
+      open(evt);
+    });
+    el.addEventListener('contextmenu', (evt) => {
+      evt.preventDefault();
+      const menu = new Menu();
+      this.app.workspace.trigger('file-menu', menu, file, 'file-explorer-context-menu', null);
+      menu.showAtMouseEvent(evt);
+    });
+    this.cards.set(file, card);
+    return card;
+  }
+
+  updateCard(card, file, time) {
+    const date = moment(time).format('D MMM YYYY');
+    const title = this.titleOf(file);
+    if (card.titleEl.textContent !== title) card.titleEl.setText(title); // refresh() measures them all at once
+    if (card.dateEl.textContent !== date) card.dateEl.setText(date);
+    this.updateImages(card, file);
+    if (card.mtime === file.stat.mtime && card.name === file.basename) {
+      if (card.text.includes('#')) this.drawBody(card, file); // its tags may be known only now
+      return;
+    }
+    card.mtime = file.stat.mtime;
+    card.name = file.basename;
+    this.loadBody(card, file);
+  }
+
+  updateImages(card, file) {
+    // The path includes the image's modified time, so an edited image reloads.
+    const shown = this.plugin.isOn('cardImages') ? noteImages(this.app, file) : [];
+    const paths = shown.map((image) => this.app.vault.getResourcePath(image));
+    const images = paths.join('\n');
+    if (card.images === images) return;
+    card.images = images;
+    card.imagesEl.empty();
+    for (const src of paths) {
+      const img = card.imagesEl.createEl('img', {
+        attr: { alt: '', loading: 'lazy', decoding: 'async', draggable: 'false', src },
+      });
+      // A damaged image leaves no gap.
+      img.addEventListener('error', () => {
+        img.remove();
+        card.el.toggleClass('has-images', card.imagesEl.childElementCount > 0);
+      });
+    }
+    card.el.toggleClass('has-images', paths.length > 0);
+  }
+
+  async loadBody(card, file) {
+    const { mtime } = card;
+    try {
+      const raw = await this.app.vault.cachedRead(file);
+      // Skip if the note changed again meanwhile; the newer read will fill it in.
+      if (card.mtime !== mtime) return;
+      const other = OTHER_FILES[file.extension];
+      if (other) return this.drawBody(card, file, other.text(raw));
+      if (!isLockedText(raw)) return this.fillCard(card, file, raw);
+      const text = await this.plugin.privateNotes.peek(raw).catch(() => null);
+      if (card.mtime !== mtime) return;
+      if (text === null || !this.plugin.privateNotes.keys.size) {
+        card.text = '';
+        card.drawn = null;
+        card.title = null;
+        this.showTitle(card, file);
+        addCensoredText(card.bodyEl, file.stat.ctime);
+      } else {
+        this.fillCard(card, file, text);
+      }
+    } catch {
+      if (card.mtime === mtime) card.mtime = null; // try again on the next refresh
+    }
+  }
+
+  // The preview, with each tag as a small label with its icon. Drawn again only if something changed.
+  drawBody(card, file, text = card.text) {
+    card.text = text;
+    const { tagIcons, privateNotes } = this.plugin;
+    const known = text.includes('#') ? noteTags(this.app, file) : new Map();
+    const isPrivate = privateNotes.files.has(file); // Obsidian does not know the tags of these
+    const parts = [];
+    let end = 0;
+    for (const match of text.matchAll(CARD_TAG)) {
+      const [all, before, tag] = match;
+      if (!(known.has(tag.toLowerCase()) || (isPrivate && /\D/.test(tag)))) continue;
+      parts.push(text.slice(end, match.index + before.length), { tag, icon: tagIcons.find(tag) });
+      end = match.index + all.length;
+    }
+    parts.push(text.slice(end));
+    const drawn = JSON.stringify(parts);
+    if (drawn === card.drawn) return;
+    card.drawn = drawn;
+    card.bodyEl.empty();
+    for (const part of parts) {
+      if (typeof part === 'string') {
+        card.bodyEl.appendText(part);
+        continue;
+      }
+      const url = part.icon && tagIcons.url(part.icon);
+      const el = card.bodyEl.createSpan({ cls: 'litegral-note-tag', text: `${url ? '' : '#'}${part.tag.split('/').filter(Boolean).pop()}` });
+      if (!url) continue;
+      const iconEl = createSpan('litegral-note-tag-icon');
+      iconEl.style.setProperty('--litegral-tag-icon', url);
+      el.prepend(iconEl);
+    }
+  }
+
+  drawTags() {
+    for (const [file, card] of this.cards) if (card.text.includes('#')) this.drawBody(card, file);
+  }
+
+  // Title and body share three lines: a two-line title leaves one for the body.
+  fitCards(cards = [...this.cards.values()]) {
+    if (!cards.length || !this.contentEl.clientHeight) return;
+    const lineHeight = parseFloat(getComputedStyle(cards[0].titleEl).lineHeight);
+    const long = cards.map((card) => card.titleEl.clientHeight > lineHeight * 1.5);
+    cards.forEach((card, i) => card.el.toggleClass('has-long-title', long[i]));
+  }
+
+  markActive(active = this.app.workspace.getActiveFile()) {
+    for (const [file, card] of this.cards) card.el.toggleClass('is-active', file === active);
+  }
+}
+
+// Feature: the Notes panel, added to the left sidebar once and then left where the user puts it.
+export class NotesPanel extends Component {
+  constructor(plugin) {
+    super();
+    this.plugin = plugin;
+  }
+
+  onload() {
+    const { plugin } = this;
+    plugin.registerView(NOTES_VIEW, (leaf) => new NotesView(leaf, plugin));
+    plugin.addCommand({ id: 'open-notes', name: 'Show notes', callback: () => this.show() });
+    plugin.app.workspace.onLayoutReady(async () => {
+      // Hidden sidebar panels load lazily; load ours now so its plus button is always there.
+      for (const leaf of plugin.app.workspace.getLeavesOfType(NOTES_VIEW)) await leaf.loadIfDeferred?.();
+      const data = (await plugin.loadData()) ?? {};
+      if (data.notesPanelAdded) return;
+      await this.show();
+      await plugin.updateData({ notesPanelAdded: true });
+    });
+  }
+
+  show() {
+    return this.plugin.app.workspace.ensureSideLeaf(NOTES_VIEW, 'left', { active: true, reveal: true });
+  }
+}

@@ -1,0 +1,201 @@
+import { Keymap, Menu, Notice, Plugin, setIcon } from 'obsidian';
+import { Outline } from './editor/outline.js';
+import { QuietHeadings } from './editor/quiet-headings.js';
+import { SlashMenu } from './editor/slash-menu.js';
+import { LIST_HEADING, NOTE_ORDER } from './events.js';
+import { BlankNotes } from './features/blank-notes.js';
+import { TitleSync } from './features/title-sync.js';
+import { FocusMode } from './layout/focus-mode.js';
+import { HistoryButtons } from './layout/history-buttons.js';
+import { Panes } from './layout/panes.js';
+import { SidebarHeader } from './layout/sidebar-header.js';
+import { TopHover } from './layout/top-hover.js';
+import { NOTES_VIEW, NOTE_ORDERS, NotesPanel } from './note-list/notes-view.js';
+import { PrivateNotes } from './private-notes/private-notes.js';
+import { OFF_AT_FIRST, OPTION_LIST, optionClass } from './settings/options.js';
+import { createSettingTab } from './settings/settings-tab.js';
+import { TagIcons } from './tags/tag-icons.js';
+import { TagList } from './tags/tag-list.js';
+
+// Each feature is a Component; add new ones here, and to OPTIONS.
+export default class ProsePlugin extends Plugin {
+  async onload() {
+    const data = await this.loadData();
+    this.options = { ...data?.options }; // key -> false when turned off
+    this.lockMinutes = data?.lockMinutes;
+    this.noteOrder = Object.hasOwn(NOTE_ORDERS, data?.noteOrder ?? '') ? data.noteOrder : 'created';
+    // Some use each other, so all exist before any starts.
+    this.blankNotes = new BlankNotes(this);
+    this.tagList = new TagList(this);
+    this.tagIcons = new TagIcons(this);
+    this.notesPanel = new NotesPanel(this);
+    this.privateNotes = new PrivateNotes(this);
+    this.outline = new Outline(this);
+    this.features = [
+      ['privateNotes', this.privateNotes],
+      ['blankNotes', this.blankNotes],
+      ['titles', new TitleSync(this)],
+      ['tagIcons', this.tagIcons],
+      [null, this.tagList], // always: the icons need to know the tags. The option only hides it.
+      [null, this.notesPanel],
+      ['panes', new Panes(this)],
+      ['panes', new SidebarHeader(this)],
+      ['compactTop', new HistoryButtons(this)],
+      ['nearTop', new TopHover(this)],
+      ['focusMode', new FocusMode(this)],
+      ['outline', this.outline],
+      ['quietHeadings', new QuietHeadings(this)],
+    ];
+    this.running = new Set();
+    this.applyOptions();
+    this.register(() => {
+      for (const [key] of OPTION_LIST) document.body.removeClass(optionClass(key));
+      this.setLowercase(false);
+    });
+    this.registerEditorSuggest(new SlashMenu(this));
+    this.addSettingTab(createSettingTab(this));
+    this.addCommand({
+      id: 'lock-private-notes',
+      name: 'Lock all private notes',
+      checkCallback: (checking) => {
+        if (!this.privateNotes.keys.size) return false;
+        if (!checking) this.privateNotes.lockAll();
+        return true;
+      },
+    });
+    this.addCommand({
+      id: 'new-private-note',
+      name: 'New private note',
+      checkCallback: (checking) => {
+        if (!this.isOn('privateNotes')) return false;
+        if (!checking) this.create(() => this.privateNotes.createNote());
+        return true;
+      },
+    });
+    // What a locked note looks like when another note embeds it.
+    this.registerMarkdownCodeBlockProcessor('prose-lock', (source, el) => {
+      const row = el.createDiv('litegral-lock-embed');
+      setIcon(row, 'lock');
+      row.createSpan({ text: 'Locked note' });
+    });
+  }
+
+  isOn(key) {
+    const needs = OPTION_LIST.find(([other]) => other === key)[3];
+    return (this.options[key] ?? !OFF_AT_FIRST.has(key)) && (!needs || this.isOn(needs));
+  }
+
+  // The cursor's real position within the page, or null if it is outside the window.
+  pageCursor() {
+    try {
+      const { x, y } = window.electron.remote.screen.getCursorScreenPoint();
+      const area = window.electronWindow.getContentBounds();
+      if (x < area.x || x >= area.x + area.width || y < area.y || y >= area.y + area.height) return null;
+      const scale = window.innerWidth / area.width; // allows for Obsidian's zoom level
+      return { x: (x - area.x) * scale, y: (y - area.y) * scale };
+    } catch {
+      return null;
+    }
+  }
+
+  async create(action) {
+    try {
+      await action();
+    } catch (err) {
+      console.error('Prose: could not create', err);
+      new Notice(`That did not work: ${err.message}`);
+    }
+  }
+
+  newNote(evt) {
+    return this.create(() => this.app.fileManager.createAndOpenMarkdownFile('', Keymap.isModEvent(evt)));
+  }
+
+  // What can be created: a core plugin that is turned off has no command, so it is left out.
+  showNewMenu(button) {
+    const menu = new Menu();
+    const add = (title, icon, action) => menu.addItem((item) => item.setTitle(title).setIcon(icon).onClick(action));
+    add('Note', 'square-pen', (evt) => this.newNote(evt));
+    if (this.isOn('privateNotes')) add('Private note', 'lock', () => this.create(() => this.privateNotes.createNote()));
+    const { commands } = this.app;
+    const others = [['Canvas', 'layout-dashboard', 'canvas:new-file'], ['Base', 'layout-list', 'bases:new-file'], ['Daily note', 'calendar-days', 'daily-notes']]
+      .filter(([, , id]) => commands.commands[id]);
+    if (others.length) menu.addSeparator();
+    for (const [title, icon, id] of others) add(title, icon, () => commands.executeCommandById(id));
+    this.showMenuUnder(menu, button);
+  }
+
+  // Opens under a button, which is marked is-open meanwhile.
+  showMenuUnder(menu, button) {
+    button.addClass('is-open');
+    menu.onHide(() => button.removeClass('is-open'));
+    const { left, bottom } = button.getBoundingClientRect();
+    menu.showAtPosition({ x: left, y: bottom + 4 }, button.ownerDocument);
+  }
+
+  showOrderMenu(button) {
+    const menu = new Menu();
+    for (const [key, [label, icon]] of Object.entries(NOTE_ORDERS)) {
+      menu.addItem((item) => item.setTitle(label).setIcon(icon)
+        .setChecked(this.noteOrder === key)
+        .onClick(() => this.setNoteOrder(key)));
+    }
+    this.showMenuUnder(menu, button);
+  }
+
+  async setNoteOrder(order) {
+    this.noteOrder = order;
+    this.app.workspace.trigger(NOTE_ORDER);
+    await this.updateData({ noteOrder: order });
+  }
+
+  async setOption(key, on) {
+    this.options[key] = on;
+    this.applyOptions();
+    if (!this.isOn('tagList') && this.tagList.current) this.tagList.select(null);
+    for (const leaf of this.app.workspace.getLeavesOfType(NOTES_VIEW)) leaf.view.refresh?.();
+    this.app.workspace.trigger(LIST_HEADING);
+    await this.updateData({ options: this.options });
+  }
+
+  // The settings can open in a window of their own, so they are marked too.
+  setLowercase(on) {
+    for (const el of [document.body, this.app.setting?.modalEl]) el?.toggleClass('litegral-lowercase', on);
+  }
+
+  applyOptions() {
+    this.setLowercase(this.isOn('lowercase'));
+    for (const [key] of OPTION_LIST) document.body.toggleClass(optionClass(key), !this.isOn(key));
+    for (const [key, feature] of this.features) {
+      const on = !key || this.isOn(key);
+      if (on === this.running.has(feature)) continue;
+      if (on) {
+        this.running.add(feature);
+        this.addChild(feature);
+      } else {
+        this.running.delete(feature);
+        this.removeChild(feature);
+      }
+    }
+  }
+
+  // Saves settings one change at a time, so two quick changes cannot undo each other.
+  updateData(changes) {
+    const save = async () => {
+      const data = await this.loadData();
+      await this.saveData({ ...data, ...(typeof changes === 'function' ? changes(data) : changes) });
+    };
+    this.saving = (this.saving ?? Promise.resolve()).catch(() => {}).then(save);
+    return this.saving;
+  }
+
+  // An editor extension that goes away with its feature. Obsidian watches the list for changes.
+  addEditorExtension(feature, extension) {
+    const list = [extension];
+    this.registerEditorExtension(list);
+    feature.register(() => {
+      list.length = 0;
+      this.app.workspace.updateOptions();
+    });
+  }
+}

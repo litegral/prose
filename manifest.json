@@ -1,0 +1,11 @@
+{
+  "id": "prose-by-litegral",
+  "name": "Prose by Litegral",
+  "version": "1.0.0",
+  "minAppVersion": "1.16.2",
+  "description": "A cleaner, calmer place to write, packed with all the goodies. Also comes with private, locked notes.",
+  "author": "Litegral",
+  "authorUrl": "https://github.com/litegral",
+  "fundingUrl": "https://ko-fi.com/litegral",
+  "isDesktopOnly": true
+}

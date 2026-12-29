@@ -1,0 +1,39 @@
+// Everything on the settings page. All are on unless turned off. Turning one off unloads its component,
+// if it has one, and adds a class like litegral-no-focus-mode to the body, which styles.css checks.
+export const OPTIONS = {
+  Writing: [
+    ['focusMode', 'Focus mode', 'With the sidebars closed, everything but your note fades while you type. Move the mouse to bring it back.'],
+    ['slashMenu', 'Slash menu', 'Type / to add headings, lists, tables and more. Turn it off here if you use another plugin for this. It steps aside for Obsidian\'s own Slash commands.'],
+    ['titles', 'Name notes after their first line', 'The first line is the note\'s title, and the file name follows it. Notes you named yourself keep their name.'],
+    ['blankNotes', 'Temporary blank notes', 'A new note you leave without typing anything disappears.', 'titles'],
+    ['tagIcons', 'Tag icons', 'Show an icon for each tag, chosen by its meaning. Right-click a tag in the sidebar to change it.'],
+  ],
+  'Private notes': [
+    ['privateNotes', 'Lock notes', 'Right-click a note and choose Lock note. Its text is encrypted until you unlock it.'],
+  ],
+  Sidebar: [
+    ['panes', 'Three panes', 'Put the sidebar buttons in their own column, next to the note list. Off brings back Obsidian\'s sidebar.'],
+    ['tagList', 'Tags in the sidebar', 'List your tags under the buttons. Click one to see its notes.', 'panes'],
+    ['capitalTags', 'Capitalize tags in the sidebar', 'Start each tag with a capital letter there. Your notes stay as you wrote them. Off shows tags exactly as typed.', 'tagList'],
+    ['otherFiles', 'Canvases and bases in the note list', 'Show them next to your notes.'],
+    ['cardImages', 'Images in the note list', 'Show small previews of a note\'s images.'],
+    ['quietVault', 'Minimal vault name', 'Show the vault switcher, help and settings buttons only on hover.'],
+  ],
+  Interface: [
+    ['lowercase', 'Lowercase interface', 'Show menus, buttons and other labels in lowercase. Your notes, their titles and tabs stay as you wrote them.'],
+  ],
+  Editor: [
+    ['quietHeadings', 'Hide the # of headings', 'Show a small H1, H2 or H3 beside the heading you are editing instead. Click it to change the heading.'],
+    ['outline', 'Headings beside the note', 'Show a small bar for each heading at the right edge. Point at them for the list, and click a heading to go there.'],
+    ['roundedEditor', 'Rounded editor', 'Round the left corners of the editor while the sidebar is open.'],
+    ['separateTabs', 'Separate tabs', 'Show tabs as rounded labels instead of joined to the page.'],
+    ['compactTop', 'No bar above notes', 'Move back and forward to the tab bar, and start the note higher.'],
+    ['nearTop', 'Show tab buttons on hover', 'Show the new tab and tab list buttons only when the cursor is near the top.'],
+    ['quietStatus', 'Minimal status bar', 'Show only the word count until you hover.'],
+  ],
+};
+
+export const ON_MOBILE = new Set(['slashMenu', 'titles', 'blankNotes', 'privateNotes', 'otherFiles', 'cardImages']); // the rest changes the desktop layout
+export const OFF_AT_FIRST = new Set(['lowercase']);
+export const OPTION_LIST = Object.values(OPTIONS).flat();
+export const optionClass = (key) => `litegral-no-${key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}`;

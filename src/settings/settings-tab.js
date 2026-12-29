@@ -1,0 +1,103 @@
+import { Platform, PluginSettingTab, Setting, addIcon, setIcon } from 'obsidian';
+import { ON_MOBILE, OPTIONS, OPTION_LIST } from './options.js';
+
+const LINKS = [ // icon, label, address
+  ['litegral-kofi', 'Support on Ko-fi', 'https://ko-fi.com/litegral'],
+  ['message-circle', 'Questions and problems', 'https://github.com/litegral/prose/issues'],
+];
+
+// Ko-fi's logo, from Simple Icons (CC0). Obsidian's icons are 100 by 100, this one is 24 by 24.
+const KOFI_ICON = '<path transform="scale(4.1667)" fill="currentColor" stroke="none" d="M11.351 2.715c-2.7 0-4.986.025-6.83.26C2.078 3.285 0 5.154 0 8.61c0 3.506.182 6.13 1.585 8.493 1.584 2.701 4.233 4.182 7.662 4.182h.83c4.209 0 6.494-2.234 7.637-4a9.5 9.5 0 0 0 1.091-2.338C21.792 14.688 24 12.22 24 9.208v-.415c0-3.247-2.13-5.507-5.792-5.87-1.558-.156-2.65-.208-6.857-.208m0 1.947c4.208 0 5.09.052 6.571.182 2.624.311 4.13 1.584 4.13 4v.39c0 2.156-1.792 3.844-3.87 3.844h-.935l-.156.649c-.208 1.013-.597 1.818-1.039 2.546-.909 1.428-2.545 3.064-5.922 3.064h-.805c-2.571 0-4.831-.883-6.078-3.195-1.09-2-1.298-4.155-1.298-7.506 0-2.181.857-3.402 3.012-3.714 1.533-.233 3.559-.26 6.39-.26m6.547 2.287c-.416 0-.65.234-.65.546v2.935c0 .311.234.545.65.545 1.324 0 2.051-.754 2.051-2s-.727-2.026-2.052-2.026m-10.39.182c-1.818 0-3.013 1.48-3.013 3.142 0 1.533.858 2.857 1.949 3.897.727.701 1.87 1.429 2.649 1.896a1.47 1.47 0 0 0 1.507 0c.78-.467 1.922-1.195 2.623-1.896 1.117-1.039 1.974-2.364 1.974-3.897 0-1.662-1.247-3.142-3.039-3.142-1.065 0-1.792.545-2.338 1.298-.493-.753-1.246-1.298-2.312-1.298"/>';
+
+const GUIDE = [ // icon, title, text, and true if it also applies on mobile
+  ['heading-1', 'Titles', 'The first line of a note is its title. The file is renamed to match when you leave that line. Notes you named yourself, daily notes, templates and files like README keep their names, and a private note is named only by a heading.', true],
+  ['heading', 'Heading levels', 'Type # and a space to start a heading. Click the small H1 beside it to change it, or press Backspace at its start to make it a paragraph.'],
+  ['slash', 'Slash menu', 'Type / at the start of a line or after a space, then a word like todo or table. On a line with text, it changes that line. Press Escape to keep the /.', true],
+  ['square-pen', 'New notes', 'Use the pen button or Ctrl+N. If you type nothing, the note disappears when you leave it. The arrow beside the button also creates private notes, canvases, bases and daily notes.'],
+  ['panel-left', 'Sidebar', 'Each click on the sidebar button shows less: all panes, then the note list and editor, then only the editor.'],
+  ['arrow-down-up', 'Sorting', 'Click the heading above the note list to sort by newest, recently edited or title.', true],
+  ['hash', 'Tags', 'Type #tag anywhere in a note. Click a tag in the sidebar to see its notes, or Notes to see them all. A note you create there gets the tag. Write #work/clients to nest tags, and click the arrow to fold them. Right-click a tag to rename it in all notes.'],
+  ['table-of-contents', 'Headings', 'Point at the small bars at the right edge of a note to see its headings, and click one to go there.'],
+  ['smile-plus', 'Tag icons', 'Right-click a tag in the sidebar to change its icon.'],
+  ['lock', 'Private notes', 'Right-click a note and choose Lock note. The title stays visible, and images in the note are not encrypted. Links inside a locked note do not follow when another note is renamed.', true],
+  ['arrow-left', 'History', 'Right-click the back or forward button to see the pages you visited.'],
+  ['panel-top', 'Tabs', 'Right-click a tab for reading view and more options.'],
+];
+
+// The card at the top of the settings page: what this is, links, and a guide that folds out.
+function addAboutCard(containerEl, plugin, guide) {
+  const card = containerEl.createDiv('litegral-about');
+  const header = card.createDiv('litegral-about-header');
+  setIcon(header.createDiv('litegral-about-logo'), 'pen-line');
+  const text = header.createDiv('litegral-about-text');
+  const title = text.createDiv({ cls: 'litegral-about-title', text: plugin.manifest.name });
+  title.createSpan({ cls: 'litegral-about-version', text: plugin.manifest.version });
+  text.createDiv({ cls: 'litegral-about-description', text: plugin.manifest.description });
+
+  const links = card.createDiv('litegral-about-links');
+  for (const [icon, label, href] of LINKS) {
+    const link = links.createEl('a', { cls: 'litegral-about-link', href, attr: { target: '_blank', rel: 'noopener' } });
+    setIcon(link.createSpan({ cls: 'litegral-about-icon', attr: { 'data-icon': icon } }), icon);
+    link.createSpan({ text: label });
+  }
+
+  const details = card.createEl('details', { cls: 'litegral-guide' });
+  details.open = guide.open;
+  details.addEventListener('toggle', () => { guide.open = details.open; });
+  const summary = details.createEl('summary');
+  setIcon(summary.createSpan('litegral-about-icon'), 'book-open');
+  summary.createSpan({ text: 'Guide' });
+  setIcon(summary.createSpan('litegral-guide-arrow'), 'chevron-right');
+  for (const [icon, name, text, onMobile] of GUIDE) {
+    if (Platform.isMobile && !onMobile) continue;
+    const description = Platform.isMobile ? text.replace('Right-click', 'Long-press').replace('Click', 'Tap')
+      : text.replace('Ctrl', Platform.isMacOS ? 'Cmd' : 'Ctrl');
+    const row = details.createDiv('litegral-guide-row');
+    setIcon(row.createDiv('litegral-about-icon'), icon);
+    const body = row.createDiv();
+    body.createDiv({ cls: 'litegral-guide-name', text: name });
+    body.createDiv({ cls: 'litegral-guide-text', text: description });
+  }
+}
+
+export function createSettingTab(plugin) {
+  addIcon('litegral-kofi', KOFI_ICON);
+  const guide = { open: false };
+  return new class extends PluginSettingTab {
+    display() {
+      const { containerEl } = this;
+      containerEl.empty();
+      addAboutCard(containerEl, plugin, guide);
+      for (const [group, all] of Object.entries(OPTIONS)) {
+        const options = all.filter(([key]) => !Platform.isMobile || ON_MOBILE.has(key));
+        if (!options.length) continue;
+        new Setting(containerEl).setName(group).setHeading();
+        for (const [key, name, description, needs] of options) {
+          const available = !needs || plugin.isOn(needs);
+          const parent = OPTION_LIST.find(([other]) => other === needs)?.[1];
+          new Setting(containerEl)
+            .setName(name)
+            .setDesc(available ? description : `${description} Needs "${parent}".`)
+            .setDisabled(!available)
+            .addToggle((toggle) => toggle
+              .setValue(plugin.isOn(key))
+              .setDisabled(!available)
+              .onChange(async (on) => {
+                await plugin.setOption(key, on);
+                if (key !== 'privateNotes' && !OPTION_LIST.some(([, , , other]) => other === key)) return;
+                const { scrollTop } = containerEl;
+                this.display(); // others depend on this one
+                containerEl.scrollTop = scrollTop;
+              }));
+        }
+        if (group === 'Private notes' && plugin.isOn('privateNotes')) {
+          plugin.privateNotes.addSettings(containerEl.createDiv(), () => {
+            const { scrollTop } = containerEl;
+            this.display();
+            containerEl.scrollTop = scrollTop;
+          });
+        }
+      }
+    }
+  }(plugin.app, plugin);
+}
