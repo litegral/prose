@@ -171,12 +171,12 @@ const t = (n, ok, x = '') => {
     await sleep(500);
     const T = () =>
       c.ev(
-        `[...app.setting.activeTab.containerEl.querySelectorAll('.setting-item:not(.setting-item-heading)')].filter(e=>!['Password','Windows Hello','Lock automatically'].includes(e.querySelector('.setting-item-name').textContent)).map(e=>[e.querySelector('.setting-item-name').textContent,!!e.querySelector('.checkbox-container.is-enabled'),e.classList.contains('is-disabled')])`,
+        `[...app.setting.activeTab.containerEl.querySelectorAll('.setting-item:not(.setting-item-heading)')].filter(e=>!['Password','Windows Hello','Lock automatically','Templates folder'].includes(e.querySelector('.setting-item-name').textContent)).map(e=>[e.querySelector('.setting-item-name').textContent,!!e.querySelector('.checkbox-container.is-enabled'),e.classList.contains('is-disabled')])`,
       );
     let s = await T();
-    t('page: 27 switches, 5 unavailable', s.length === 27 && s.filter((x) => x[2]).length === 5, s);
+    t('page: 29 switches, 5 unavailable', s.length === 29 && s.filter((x) => x[2]).length === 5, s);
     await c.ev(
-      `(async()=>{for(let i=0;i<27;i++){const e=[...app.setting.activeTab.containerEl.querySelectorAll('.setting-item:not(.setting-item-heading)')].filter(e=>!['Password','Windows Hello','Lock automatically'].includes(e.querySelector('.setting-item-name').textContent))[i].querySelector('.checkbox-container:not(.is-enabled)');if(e){e.click();await new Promise(r=>setTimeout(r,120))}}})()`,
+      `(async()=>{for(let i=0;i<29;i++){const e=[...app.setting.activeTab.containerEl.querySelectorAll('.setting-item:not(.setting-item-heading)')].filter(e=>!['Password','Windows Hello','Lock automatically','Templates folder'].includes(e.querySelector('.setting-item-name').textContent))[i].querySelector('.checkbox-container:not(.is-enabled)');if(e){e.click();await new Promise(r=>setTimeout(r,120))}}})()`,
     );
     await sleep(500);
     s = await T();
@@ -193,10 +193,10 @@ const t = (n, ok, x = '') => {
     let q = await find('SLASH'); t('search finds one', q === 'Writing,Slash menu', q);
     q = await find('sidebar tags'); t('search by words', /Tags in the sidebar/.test(q) && !/Slash/.test(q), q);
     q = await find('zzz'); t('search finds nothing', q === 'EMPTY', q);
-    q = await find(''); t('search emptied', q.split(',').length >= 27, q);
+    q = await find(''); t('search emptied', q.split(',').length >= 29, q);
     await c.ev(`${PL}.setOptions({outline:false,lowercase:false}).then(()=>app.setting.activeTab.display())`); await sleep(400);
     const own = await saved();
-    await press('Disable all'); s = await T(); t('disable all', s.length === 27 && s.every((x) => !x[1]), s);
+    await press('Disable all'); s = await T(); t('disable all', s.length === 29 && s.every((x) => !x[1]), s);
     t('nothing left on the page', await c.ev(`![...document.querySelectorAll('.litegral-media-button,.litegral-tags,.litegral-toc')].some(e=>e.offsetParent)`)); t('off is off', await press('Disable all') === true);
     await c.ev(`([...activeDocument.querySelectorAll('.notice a')].at(-1).click(),1)`); await sleep(700);
     s = await T(); t('undo', (await saved()) === own && s.filter((x) => !x[1]).length === 2, [await saved(), own]);

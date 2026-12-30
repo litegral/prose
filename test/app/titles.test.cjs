@@ -112,11 +112,11 @@ run('ti', 110000, async (a) => {
     fs.writeFileSync(vault + n, t);
     await sleep(500);
   };
-  await mk('Untitled 71.md', '---\nk: 1\n---\n![[a.png]]\n#todo #x\n```\ncode\n```\n| a |\n| - |\n\nReal words\nz\n');
+  await mk('Untitled 71.md', '![[a.png]]\n#todo #x\n```\ncode\n```\n| a |\n| - |\n\nReal words\nz\n');
   await open('Untitled 71.md');
-  await cur(11, 10);
+  await cur(8, 10);
   await type(' here');
-  await cur(12, 0);
+  await cur(9, 0);
   await sleep(700);
   ok('skips image, tags, code, table', (await name()) === 'Real words here', await name());
   // must not rename

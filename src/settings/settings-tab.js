@@ -14,12 +14,15 @@ const GUIDE = [ // icon, title, text, and true if it also applies on mobile
   ['heading', 'Heading levels', 'Type # and a space to start a heading. Click the small H1 beside it to change it, or press Backspace at its start to make it a paragraph.'],
   ['slash', 'Slash menu', 'Type / at the start of a line or after a space, then a word like todo or table. On a line with text, it changes that line. Press Escape to keep the /.', true],
   ['square-pen', 'New notes', 'Use the pen button or Ctrl+N. If you type nothing, the note disappears when you leave it. The arrow beside the button also creates private notes, canvases, bases and daily notes.'],
+  ['layout-template', 'Templates', 'Right-click a note and choose Save as template. Then choose From template beside the new note button, or type / and the template\'s name in a note. {{date}} and {{title}} fill themselves in. Templates are not in the note list: open Media and click its heading to see and edit them.', true],
   ['panel-left', 'Sidebar', 'Each click on the sidebar button shows less: all panes, then the note list and editor, then only the editor.'],
   ['arrow-down-up', 'Sorting', 'Click the heading above the note list to sort by newest, recently edited or title.', true],
   ['hash', 'Tags', 'Type #tag anywhere in a note. Click a tag in the sidebar to see its notes, or Notes to see them all. A note you create there gets the tag. Write #work/clients to nest tags, and click the arrow to fold them. Right-click a tag to rename it in all notes.'],
+  ['layout-list', 'Bases', 'Under Notes, Bases shows all your bases. A note made in a base is named by its file name: click the name at the top to change it. If a base fills your note list, right-click it and choose Hide its notes from the list. That works for bases with simple filters, such as a tag or a folder.'],
   ['square-check', 'To-do and Private', 'Under Notes, To-do shows the notes with unfinished tasks, and Private shows your private notes. Type - [ ] to start a task. Tasks inside a private note are not listed. Click the arrow on Notes to fold them.'],
   ['images', 'Media', 'Click the pictures beside the vault name to see every file in your vault. Search by file name, or by the note a file is in. Drag one out to drop it into your note, or drop files from other apps on the button to add them. Click the heading for one kind of file, or for files that are not in any note.'],
   ['table-of-contents', 'Headings', 'Point at the small bars at the right edge of a note to see its headings, and click one to go there.'],
+  ['info', 'Properties', 'Click the i in the corner of a note to see and edit its properties. To add the first one, type --- at the very start of the note, or press Ctrl+;.'],
   ['smile-plus', 'Tag icons', 'Right-click a tag in the sidebar to change its icon.'],
   ['lock', 'Private notes', 'Right-click a note and choose Lock note. The title stays visible, and images in the note are not encrypted. Links inside a locked note do not follow when another note is renamed.', true],
   ['arrow-left', 'History', 'Right-click the back or forward button to see the pages you visited.'],
@@ -150,9 +153,10 @@ export function createSettingTab(plugin) {
               .setDisabled(!available)
               .onChange(async (on) => {
                 await plugin.setOption(key, on);
-                if (key !== 'privateNotes' && !OPTION_LIST.some(([, , , other]) => other === key)) return;
+                if (key !== 'privateNotes' && key !== 'templates' && !OPTION_LIST.some(([, , , other]) => other === key)) return;
                 this.redraw(); // others depend on this one
               }));
+          if (key === 'templates' && plugin.isOn(key)) plugin.templates.addSettings(groupEl);
         }
         if (group === 'Private notes' && plugin.isOn('privateNotes')) {
           plugin.privateNotes.addSettings(groupEl.createDiv(), () => this.redraw());

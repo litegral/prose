@@ -5,10 +5,11 @@ import { templateCheck } from '../notes.js';
 import { noteTags } from './note-tags.js';
 import { RenameTagModal } from './tag-rename.js';
 
-// Lists under Notes. Each shows only while some note belongs in it. A tag cannot have a colon, so the keys never clash.
+// Lists under Notes. Each shows only while something belongs in it. A tag cannot have a colon, so the keys never clash.
 export const TODO = 'is:todo';
 export const PRIVATE = 'is:private';
-const LISTS = new Map([[TODO, ['To-do', 'square-check']], [PRIVATE, ['Private', 'lock']]]); // key -> name, icon
+export const BASE_LIST = 'is:bases';
+const LISTS = new Map([[TODO, ['To-do', 'square-check']], [PRIVATE, ['Private', 'lock']], [BASE_LIST, ['Bases', 'layout-list']]]); // key -> name, icon
 
 export const OPEN_TAGS = 'prose:open-tags'; // remembered per device
 const FOLDED_LISTS = 'prose:folded-lists'; // the same
@@ -39,6 +40,7 @@ export class TagList extends Component {
 
   includes(file) {
     if (!this.current) return true;
+    if (this.current === BASE_LIST) return file.extension === 'base';
     if (this.current === PRIVATE) return this.plugin.privateNotes.files.has(file);
     if (this.current !== TODO) return this.added.has(file) || noteTags(this.app, file).has(this.current);
     if (!this.hasTodo(file)) return this.finished.has(file) && this.workspace.getActiveFile() === file;
@@ -76,10 +78,13 @@ export class TagList extends Component {
       if (!this.current) return;
       this.added.add(file);
       this.finished.add(file);
+      this.latest = { file, time: Date.now() }; // Windows can give a new file the creation time of a deleted one
     }));
-    // A normal note made while looking at the private ones is not in that list, so go back to all notes.
+    // A normal note made while looking at the private ones is not in that list, so go back to all notes. The same goes
+    // for the bases, but not for a note that was made in a base and is opened later.
     this.registerEvent(this.workspace.on('file-open', (file) => {
-      if (this.current === PRIVATE && this.added.has(file) && !this.includes(file)) this.select(null);
+      const isNew = this.added.has(file) && (this.current === PRIVATE || (this.current === BASE_LIST && this.latest?.file === file && Date.now() - this.latest.time < 3000));
+      if (isNew && !this.includes(file)) this.select(null);
     }));
     this.registerDomEvent(document, 'click', (evt) => {
       const leaves = this.workspace.getLeavesOfType(NOTES_VIEW);
@@ -141,7 +146,8 @@ export class TagList extends Component {
     const tags = new Map();
     const found = new Set();
     const isTemplate = templateCheck(this.app);
-    const { privateNotes } = this.plugin;
+    const { privateNotes, bases } = this.plugin;
+    if (bases.files().length) found.add(BASE_LIST);
     for (const file of this.app.vault.getMarkdownFiles()) {
       if (isTemplate(file)) continue;
       if (!found.has(TODO) && this.hasTodo(file)) found.add(TODO);
@@ -227,7 +233,7 @@ export class TagList extends Component {
         ' ': () => this.foldLists(!this.listsFolded),
         ArrowLeft: () => this.foldLists(true),
         ArrowRight: () => (this.listsFolded ? this.foldLists(false) : this.listsEl.firstElementChild?.focus()),
-        ArrowDown: () => this.allRows().find((row) => row.offsetParent && !row.hasClass('is-folded'))?.focus(),
+        ArrowDown: () => this.shownRows()[0]?.focus(),
       };
       if (!Object.hasOwn(actions, evt.key)) return;
       evt.preventDefault();
@@ -284,7 +290,7 @@ export class TagList extends Component {
   }
 
   onKey(evt, key, isParent) {
-    const rows = this.allRows().filter((row) => row.offsetParent && !row.hasClass('is-folded'));
+    const rows = this.shownRows();
     const i = rows.indexOf(evt.currentTarget);
     const isOpen = this.open.has(key);
     const actions = {
@@ -317,6 +323,11 @@ export class TagList extends Component {
 
   allRows() {
     return [...this.listsEl.children, ...this.rows()];
+  }
+
+  // Everything the arrow keys go through, from top to bottom.
+  shownRows() {
+    return [...this.listsEl.children, ...this.rows()].filter((row) => row.offsetParent && !row.hasClass('is-folded'));
   }
 
   // Shows a nested tag only if all its parents are open.

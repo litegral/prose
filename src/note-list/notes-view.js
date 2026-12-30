@@ -1,8 +1,9 @@
 import { Component, ItemView, Keymap, Menu, debounce, moment, setIcon } from 'obsidian';
-import { BLANK_NOTES, DRAFT_NAME, NOTE_ORDER, PRIVATE_KEYS, TAG_FILTER } from '../events.js';
+import { BASES, BLANK_NOTES, DRAFT_NAME, NOTE_ORDER, PRIVATE_KEYS, TAG_FILTER } from '../events.js';
 import { NAME_LENGTH, findTitle, isNamedAfter, templateCheck, toFilename } from '../notes.js';
 import { isLockedText } from '../private-notes/encryption.js';
 import { noteTags } from '../tags/note-tags.js';
+import { BASE_LIST } from '../tags/tag-list.js';
 import { CARD_TAG, OTHER_FILES, addCensoredText, createdTime, noteImages, toPreview } from './preview.js';
 
 export const NOTES_VIEW = 'litegral-notes';
@@ -59,6 +60,7 @@ class NotesView extends ItemView {
     this.registerEvent(workspace.on(PRIVATE_KEYS, () => {
       for (const [file, card] of this.cards) if (this.plugin.privateNotes.files.has(file)) this.loadBody(card, file);
     }));
+    this.registerEvent(workspace.on(BASES, () => this.refreshSoon()));
     for (const name of [TAG_FILTER, NOTE_ORDER]) {
       this.registerEvent(workspace.on(name, () => {
         this.limit = NOTES_BATCH;
@@ -68,7 +70,7 @@ class NotesView extends ItemView {
     }
     this.registerEvent(workspace.on('file-open', () => {
       this.markActive();
-      if (this.plugin.tagList.current) this.refreshSoon(); // a finished note leaves To-do now
+      if (this.plugin.tagList.current || this.plugin.bases.hiding.size) this.refreshSoon(); // a finished note leaves To-do now
     }));
 
     // More cards are added as the list nears its end, so large vaults stay fast.
@@ -139,14 +141,17 @@ class NotesView extends ItemView {
   }
 
   refresh() {
-    const { noteOrder, blankNotes, tagList } = this.plugin;
+    const { noteOrder, blankNotes, tagList, bases } = this.plugin;
+    const active = this.app.workspace.getActiveFile();
     const byName = (a, b) => NAME_ORDER.compare(a.file.basename, b.file.basename);
     const isTemplate = templateCheck(this.app);
-    const others = this.plugin.isOn('otherFiles')
-      ? Object.keys(OTHER_FILES).filter((type) => this.app.viewRegistry.isExtensionRegistered(type)) : [];
+    const others = tagList.current === BASE_LIST ? ['base'] : this.plugin.isOn('otherFiles')
+      ? Object.keys(OTHER_FILES).filter((type) => !(type === 'base' && bases.isOn) && this.app.viewRegistry.isExtensionRegistered(type)) : [];
     const files = this.app.vault.getFiles()
       .filter(({ extension }) => extension === 'md' || others.includes(extension))
       .filter((file) => !blankNotes.isHidden(file) && tagList.includes(file) && !isTemplate(file))
+      // A note that starts to belong to such a base while it is written stays until the user moves on.
+      .filter((file) => tagList.current || !bases.hides(file) || (file === active && this.cards.has(file)))
       .map((file) => ({
         file,
         time: noteOrder === 'edited' ? file.stat.mtime : createdTime(this.app, file), // also the date on the card
@@ -210,6 +215,10 @@ class NotesView extends ItemView {
       setIcon(footerEl.createSpan('litegral-note-type'), other.icon);
       footerEl.createSpan({ text: other.label });
     }
+    if (file.extension === 'base') {
+      card.hidesEl = footerEl.createSpan({ cls: 'litegral-note-type litegral-base-hides', attr: { 'aria-label': 'Its notes are not in the note list' } });
+      setIcon(card.hidesEl, 'eye-off');
+    }
     const open = (evt) => {
       this.markActive(file); // at once, so the highlight does not dip while the note loads
       this.app.workspace.getLeaf(Keymap.isModEvent(evt)).openFile(file, { active: true });
@@ -226,6 +235,10 @@ class NotesView extends ItemView {
       evt.preventDefault();
       const menu = new Menu();
       this.app.workspace.trigger('file-menu', menu, file, 'file-explorer-context-menu', null);
+      // A note is renamed by its title. These have none, and Obsidian adds this only in its own file list.
+      if (other && typeof this.app.fileManager.promptForFileRename === 'function') {
+        menu.addItem((item) => item.setSection('action').setTitle('Rename').setIcon('pencil').onClick(() => this.app.fileManager.promptForFileRename(file)));
+      }
       menu.showAtMouseEvent(evt);
     });
     this.cards.set(file, card);
@@ -237,6 +250,7 @@ class NotesView extends ItemView {
     const title = this.titleOf(file);
     if (card.titleEl.textContent !== title) card.titleEl.setText(title); // refresh() measures them all at once
     if (card.dateEl.textContent !== date) card.dateEl.setText(date);
+    card.hidesEl?.toggle(this.plugin.bases.isHiding(file));
     this.updateImages(card, file);
     if (card.mtime === file.stat.mtime && card.name === file.basename) {
       if (card.text.includes('#')) this.drawBody(card, file); // its tags may be known only now

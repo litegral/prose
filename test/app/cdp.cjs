@@ -33,6 +33,8 @@ exports.connect = async () => {
       wait.set(++id, r);
       ws.send(JSON.stringify({ id, method, params }));
     });
+  // Out of sight, its window never has the focus. The page is told that it has.
+  await send('Emulation.setFocusEmulationEnabled', { enabled: true });
   const ev = async (x) => {
     const r = await send('Runtime.evaluate', { expression: x, awaitPromise: true, returnByValue: true });
     if (r.result.exceptionDetails) throw new Error(JSON.stringify(r.result.exceptionDetails).slice(0, 600));

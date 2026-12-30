@@ -2,6 +2,7 @@ import { Component, Keymap, MarkdownView, Menu, Notice, debounce, moment, setIco
 import { PRIVATE_KEYS, TAG_FILTER } from '../events.js';
 import { MediaUses, addedTime, isMedia, typeOf } from './media-files.js';
 import { Thumbnails, copyImage } from './thumbnails.js';
+import { pageLines } from '../templates/template-text.js';
 
 const OPEN = 'litegral-media-open'; // body classes
 const AT_END = 'litegral-media-at-end';
@@ -10,6 +11,7 @@ const GAP = 10;
 const BATCH = 40;
 const CARD_RATIO = 1.5; // of files without a picture
 const PDF_RATIO = 0.96;
+const toSearch = (text) => text.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
 const KINDS = { // key -> label, icon; the first is the default
   all: ['All media', 'images'],
   image: ['Images', 'image'],
@@ -17,6 +19,7 @@ const KINDS = { // key -> label, icon; the first is the default
   audio: ['Audio', 'audio-lines'],
   video: ['Video', 'film'],
   other: ['Other files', 'file'],
+  template: ['Templates', 'layout-template'], // not media, so only shown when chosen
   unused: ['Not in any note', 'circle-dashed'],
 };
 
@@ -132,13 +135,14 @@ export class Media extends Component {
     else this.open();
   }
 
-  open() {
+  open(kind = 'all') {
     const { containerEl } = this.workspace;
-    if (!containerEl || this.el) return;
+    if (this.el) this.close(false);
+    if (!containerEl) return;
     this.note = this.workspace.getActiveViewOfType(MarkdownView) ?? null;
     this.hadFocus = !!this.note?.contentEl.contains(document.activeElement);
     this.query = '';
-    this.kind = 'all';
+    this.kind = kind;
     this.showHeld = false;
     this.drawn = null;
     this.files = null;
@@ -152,7 +156,7 @@ export class Media extends Component {
     this.onEnter(this.headingEl, () => this.showKinds());
     const search = header.createDiv('litegral-media-search');
     setIcon(search.createSpan(), 'search');
-    this.searchEl = search.createEl('input', { type: 'text', attr: { placeholder: 'Search by file or note', spellcheck: 'false' } });
+    this.searchEl = search.createEl('input', { type: 'text', attr: { spellcheck: 'false' } });
     const find = debounce(() => {
       this.query = this.searchEl?.value ?? '';
       this.draw(true);
@@ -282,7 +286,7 @@ export class Media extends Component {
     const menu = new Menu();
     for (const [key, [label, icon]] of Object.entries(KINDS)) {
       if (key === 'unused') menu.addSeparator();
-      else if (key !== 'all' && !counts[key]) continue;
+      else if (key === 'template' ? !this.plugin.isOn('templates') : key !== 'all' && !counts[key]) continue;
       menu.addItem((item) => item.setTitle(label).setIcon(icon).setChecked(this.kind === key).onClick(() => {
         this.kind = key;
         this.drawHeading();
@@ -304,6 +308,7 @@ export class Media extends Component {
     setIcon(this.headingEl.createSpan('litegral-media-heading-icon'), icon);
     this.headingEl.createSpan({ text: this.kind === 'all' ? 'Media' : label });
     setIcon(this.headingEl.createSpan('litegral-media-heading-arrow'), 'chevron-down');
+    this.searchEl.placeholder = this.kind === 'template' ? 'Search templates' : 'Search by file or note';
   }
 
   // ---- the files ----
@@ -311,20 +316,34 @@ export class Media extends Component {
   async refresh() {
     if (!this.el) return;
     const { el } = this;
-    const { uses, isComplete } = await this.reader.read();
+    const [{ uses, isComplete }, templates] = await Promise.all([this.reader.read(), this.readTemplates()]);
     if (this.el !== el) return;
     this.uses = uses;
     this.isComplete = isComplete;
+    this.templates = templates;
     this.files = this.app.vault.getFiles().filter(isMedia).map((file) => {
       const notes = [...uses.get(file) ?? []];
       const names = notes.map((note) => note.basename);
-      return { file, type: typeOf(file), time: addedTime(file), notes, text: [file.name, ...names].join('\n').normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase() };
+      return { file, type: typeOf(file), time: addedTime(file), notes, text: toSearch([file.name, ...names].join('\n')) };
     }).sort((a, b) => b.time - a.time || a.file.path.localeCompare(b.file.path));
     this.draw();
   }
 
+  async readTemplates() {
+    const { templates } = this.plugin;
+    if (!this.plugin.isOn('templates')) return [];
+    return Promise.all(templates.list().map(async ({ file, name, folder }) => ({
+      file, type: 'template', notes: [], folder, text: toSearch(`${name}\n${folder}`),
+      lines: pageLines(await this.app.vault.cachedRead(file).catch(() => ''), name, templates.formats),
+    })));
+  }
+
   found() {
-    const words = this.query.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().split(/\s+/).filter(Boolean);
+    const words = toSearch(this.query).split(/\s+/).filter(Boolean);
+    if (this.kind === 'template') {
+      const fits = this.templates.filter(({ text }) => words.every((word) => text.includes(word)));
+      return { shown: words.length ? fits : [{ type: 'new', notes: [] }, ...fits], held: 0 };
+    }
     // A file that no readable note uses may belong to a locked note, so it is held back until asked for.
     const isHeld = ({ notes }) => !this.isComplete && !this.showHeld && !notes.length;
     const fits = this.files.filter(({ type, notes, text }) => (this.kind === 'all' || (this.kind === 'unused' ? !notes.length : type === this.kind))
@@ -335,7 +354,7 @@ export class Media extends Component {
   draw(isNew = false) {
     if (!this.el || !this.files) return;
     const { shown, held } = this.found();
-    const key = (item) => `${item.file.path}|${item.file.stat.mtime}|${item.notes.map((note) => note.path)}`;
+    const key = (item) => (item.type === 'new' ? 'new' : `${item.file.path}|${item.file.stat.mtime}|${item.notes.map((note) => note.path)}`);
     const drawn = shown.map(key).join('\n');
     this.drawHint(held);
     this.emptyEl.empty();
@@ -343,7 +362,7 @@ export class Media extends Component {
     if (!shown.length) {
       setIcon(this.emptyEl.createDiv(), this.query ? 'search-x' : 'images');
       this.emptyEl.createDiv({ text: this.query ? 'Nothing found' : this.kind === 'unused' ? 'Every file is in a note' : 'Nothing here yet' });
-      if (!this.files.length) this.emptyEl.createDiv({ cls: 'litegral-media-empty-tip', text: 'Drop pictures, PDFs or sounds here to keep them.' });
+      if (!this.files.length && this.kind !== 'template') this.emptyEl.createDiv({ cls: 'litegral-media-empty-tip', text: 'Drop pictures, PDFs or sounds here to keep them.' });
     }
     if (this.drawn === drawn && this.tiles && !isNew) return;
     this.drawn = drawn;
@@ -454,6 +473,7 @@ export class Media extends Component {
   }
 
   createTile(item, image) {
+    if (item.type === 'new' || item.type === 'template') return this.createTemplateTile(item);
     const { file, type, time, notes } = item;
     const date = moment(time);
     const el = createDiv({ cls: 'litegral-media-tile', attr: { role: 'button', tabindex: '0', draggable: 'true', 'data-type': type } }); // no aria-label: Obsidian would show it as a tooltip
@@ -488,6 +508,50 @@ export class Media extends Component {
     });
     this.makeDraggable(el, file);
     return { key: this.keyOf(item), item, el, ratio: image ? Math.min(4, Math.max(0.4, image.ratio)) : type === 'pdf' ? PDF_RATIO : CARD_RATIO, month: date.format(date.isSame(moment(), 'year') ? 'MMMM' : 'MMMM YYYY') };
+  }
+
+  // A template is a sheet of paper, like a PDF. The first tile makes a new one.
+  createTemplateTile(item) {
+    const { file, folder, lines } = item;
+    const { templates } = this.plugin;
+    const el = createDiv({ cls: 'litegral-media-tile is-card', attr: { role: 'button', tabindex: '0', 'data-type': item.type } });
+    const tile = { key: this.keyOf(item), item, el, ratio: PDF_RATIO, month: null };
+    if (!file) {
+      setIcon(el.createDiv('litegral-media-card-icon'), 'plus');
+      el.createDiv({ cls: 'litegral-media-card-name', text: 'New template' });
+      const make = () => {
+        this.close(false);
+        templates.make();
+      };
+      el.addEventListener('click', make);
+      this.onEnter(el, make);
+      return tile;
+    }
+    el.addClass('has-page');
+    const sheet = el.createDiv('litegral-media-page').createDiv('litegral-media-sheet');
+    for (const [kind, text] of lines) sheet.createDiv({ cls: kind.split(' ').map((one, i) => (i ? one : `is-${one}`)).join(' '), text });
+    const name = el.createDiv({ cls: 'litegral-media-card-name', text: file.basename });
+    if (folder) name.createSpan({ cls: 'litegral-media-folder', text: folder });
+    const use = el.createDiv({ cls: 'litegral-media-copy', attr: { role: 'button', 'aria-label': 'New note from this' } });
+    setIcon(use, 'square-pen');
+    use.addEventListener('click', (evt) => {
+      evt.stopPropagation();
+      this.startFrom(file, evt);
+    });
+    const edit = (evt) => this.openTab(file, Keymap.isModEvent(evt));
+    el.addEventListener('click', edit);
+    el.addEventListener('auxclick', (evt) => { if (evt.button === 1) this.openTab(file, 'tab'); });
+    this.onEnter(el, edit);
+    el.addEventListener('contextmenu', (evt) => {
+      evt.preventDefault();
+      this.showMenu(item, evt);
+    });
+    return tile;
+  }
+
+  startFrom(file, evt) {
+    this.close(false);
+    this.plugin.templates.start(file, evt);
   }
 
   // The first page takes the place of the icon.
@@ -590,10 +654,12 @@ export class Media extends Component {
     const { file, type, notes } = item;
     const menu = new Menu();
     const add = (section, title, icon, action) => menu.addItem((entry) => entry.setSection(section).setTitle(title).setIcon(icon).onClick(action));
-    const note = this.editable();
+    const isTemplate = type === 'template';
+    const note = !isTemplate && this.editable();
+    if (isTemplate) add('use', 'New note from this', 'square-pen', (click) => this.startFrom(file, click));
     if (note) add('use', `Add to "${note.file.basename}"`, 'corner-down-left', () => this.insert(file));
     if (type === 'image') add('use', 'Copy image', 'copy', () => this.copy(item));
-    add('use', 'Copy link', 'link', async () => {
+    if (!isTemplate) add('use', 'Copy link', 'link', async () => {
       await navigator.clipboard.writeText(this.link(file));
       new Notice('Link copied');
     });

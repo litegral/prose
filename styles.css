@@ -82,10 +82,10 @@ body:not(.is-mobile, .litegral-no-panes) .workspace-split.mod-primary-split > .w
 
 /* Tags in the navbar, in the style of the panel buttons; nested ones are indented. They scroll on
    their own if there are many. */
-body:not(.is-mobile, .litegral-no-panes, .litegral-no-tag-list) .mod-primary-split .workspace-tabs.mod-top > .workspace-tab-header-container:has(> .litegral-tags) {
+body:not(.is-mobile, .litegral-no-panes) .mod-primary-split .workspace-tabs.mod-top > .workspace-tab-header-container:has(> .litegral-tags) {
   flex-direction: column;
 }
-body:not(.is-mobile, .litegral-no-panes, .litegral-no-tag-list) .mod-primary-split .workspace-tabs.mod-top > .workspace-tab-header-container:has(> .litegral-tags) > .workspace-tab-header-container-inner {
+body:not(.is-mobile, .litegral-no-panes) .mod-primary-split .workspace-tabs.mod-top > .workspace-tab-header-container:has(> .litegral-tags) > .workspace-tab-header-container-inner {
   flex: 0 0 auto;
 }
 .litegral-tags {
@@ -543,7 +543,8 @@ body:not(.is-mobile, .litegral-no-compact-top) .workspace:has(.litegral-history)
   display: none;
 }
 /* A heading on the first line needs no gap above it. */
-body:not(.is-mobile, .litegral-no-compact-top) .mod-root .markdown-source-view.mod-cm6 .cm-content > .cm-line.HyperMD-header:first-child {
+body:not(.is-mobile, .litegral-no-compact-top) .mod-root .markdown-source-view.mod-cm6 .cm-content > .cm-line.HyperMD-header:first-child,
+body.litegral-quiet-properties:not(.litegral-no-compact-top) .mod-root .markdown-source-view.mod-cm6.is-live-preview .cm-content > div:not(.cm-line):first-child + .cm-line.HyperMD-header {
   padding-top: 0;
 }
 
@@ -1131,6 +1132,9 @@ body:not(.is-mobile, .litegral-no-panes) .mod-primary-split .workspace-tabs.mod-
   margin-inline-end: 4px;
   vertical-align: -2px;
   --icon-size: 12px;
+}
+.litegral-base-hides {
+  margin-inline-start: var(--size-4-2);
 }
 
 /* Headings beside the note: a bar for each, within the note's margin so they never cover text. The list opens over them. */
@@ -1789,4 +1793,195 @@ body.mod-rtl .litegral-media-tile {
 }
 .litegral-lowercase :is(input, textarea, [contenteditable], code, kbd, .setting-hotkey, .empty-state-hotkey, .menu-item-hotkey) {
   text-transform: none;
+}
+/* ---- templates ---- */
+.litegral-templates-item {
+  display: flex;
+  align-items: center;
+  gap: var(--size-4-2);
+}
+.litegral-templates-icon {
+  display: flex;
+  color: var(--text-faint);
+  --icon-size: 16px;
+}
+.litegral-templates-folder {
+  margin-inline-start: auto;
+  color: var(--text-faint);
+  font-size: var(--font-ui-smaller);
+}
+.litegral-templates-bar {
+  display: flex;
+  gap: var(--size-4-1);
+  padding: var(--size-4-2);
+  border-top: 1px solid var(--background-modifier-border);
+}
+.litegral-templates-bar > button.litegral-templates-button {
+  gap: var(--size-4-2);
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-muted);
+  --icon-size: 15px;
+}
+.litegral-templates-bar > button.litegral-templates-button:is(:hover, :focus-visible) {
+  background: var(--background-modifier-hover);
+  color: var(--text-normal);
+}
+.litegral-templates-button > span {
+  display: flex;
+}
+.modal.litegral-template-name {
+  width: 380px;
+}
+.litegral-template-name input[type="text"] {
+  width: 100%;
+}
+.litegral-template-error {
+  min-height: 1.5em;
+  margin-top: var(--size-4-1);
+  color: var(--text-error);
+  font-size: var(--font-ui-smaller);
+}
+.litegral-template-name .modal-button-container {
+  margin-top: var(--size-4-2);
+}
+.litegral-template-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: var(--size-4-3);
+  color: var(--text-faint);
+  font-family: var(--font-interface);
+  font-size: var(--font-ui-smaller);
+  user-select: none;
+  --icon-size: 14px;
+}
+.litegral-template-label > span {
+  display: flex;
+}
+/* The top of a template's page, in small. */
+.litegral-media-sheet {
+  height: 100%;
+  min-height: 200px;
+  padding: 14px 14px 0;
+  overflow: hidden;
+  border-radius: 4px 4px 0 0;
+  background: var(--background-primary);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 6%), 0 3px 14px rgb(0 0 0 / 12%);
+  color: var(--text-muted);
+  font-size: 9px;
+  line-height: 1.5;
+  transition: transform 160ms ease-out;
+}
+.litegral-media-tile:is(:hover, :focus-visible) .litegral-media-sheet {
+  transform: translateY(-4px);
+}
+.litegral-media-sheet > div {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.litegral-media-sheet > .is-title {
+  margin-bottom: 5px;
+  color: var(--text-normal);
+  font-size: 13px;
+  font-weight: var(--font-semibold);
+}
+.litegral-media-sheet > .is-empty {
+  color: var(--text-faint);
+}
+.litegral-media-sheet > .is-heading {
+  margin-top: 5px;
+  color: var(--text-normal);
+  font-size: 10px;
+  font-weight: var(--font-semibold);
+}
+.litegral-media-sheet > :is(.is-item, .is-task)::before {
+  content: "•";
+  margin-inline-end: 5px;
+  color: var(--text-faint);
+}
+.litegral-media-sheet > .is-task::before {
+  content: "";
+  display: inline-block;
+  box-sizing: border-box;
+  width: 7px;
+  height: 7px;
+  border: 1px solid var(--text-faint);
+  border-radius: 2px;
+}
+.litegral-media-folder {
+  margin-inline-start: 6px;
+  color: var(--text-faint);
+  font-weight: var(--font-normal);
+}
+@media (prefers-reduced-motion: reduce) {
+  .litegral-media-sheet {
+    transition: none;
+  }
+}
+.litegral-lowercase .litegral-slash .is-template .litegral-slash-name { /* a name the user chose */
+  text-transform: none;
+}
+
+/* ---- properties ---- */
+.litegral-quiet-properties .workspace-leaf-content[data-type="markdown"] > .view-content > :is(.markdown-source-view, .markdown-reading-view) .metadata-container:not(.mod-error) {
+  display: none;
+}
+.view-content > .litegral-properties-button {
+  position: absolute;
+  z-index: 2;
+  top: var(--size-4-2);
+  inset-inline-end: var(--size-4-4);
+  color: var(--text-faint);
+}
+.view-content:has(> .litegral-lock-now) > .litegral-properties-button {
+  inset-inline-end: calc(var(--size-4-4) + 30px);
+}
+.view-content > .litegral-properties-button:is(:hover, .is-active) {
+  color: var(--text-normal);
+}
+.litegral-is-locked > .litegral-properties-button {
+  display: none;
+}
+.litegral-properties {
+  position: absolute;
+  z-index: 3;
+  top: calc(var(--size-4-2) + 34px);
+  inset-inline-end: var(--size-4-4);
+  width: min(340px, calc(100% - 2 * var(--size-4-4)));
+  max-height: min(60vh, calc(100% - 70px));
+  padding: var(--size-4-2);
+  overflow: auto;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 12px;
+  outline: none;
+  background: var(--background-primary);
+  box-shadow: var(--shadow-s);
+  transition: opacity 120ms ease-out;
+}
+@starting-style {
+  .litegral-properties {
+    opacity: 0;
+  }
+}
+.litegral-properties > .metadata-container {
+  --metadata-label-width: 7.5em;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  transform: none;
+}
+.litegral-properties .metadata-properties-heading {
+  display: none;
+}
+.litegral-properties .metadata-container.is-collapsed :is(.metadata-property, .metadata-content) { /* folded in the note */
+  display: flex;
+}
+.litegral-properties .metadata-container.is-collapsed .metadata-content {
+  flex-direction: column;
+}
+body.litegral-focus .litegral-properties-button {
+  opacity: 0;
 }

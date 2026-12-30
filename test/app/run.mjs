@@ -1,6 +1,7 @@
 // Runs the tests in this folder, each in its own temporary copy of Obsidian with the test vault. Your own
 // Obsidian and vaults are not touched. Usage: node test/app/run.mjs [name ...]
 // OBSIDIAN is the path of the app, if it is not in the usual place on Windows. KEEP=1 keeps the screenshots.
+// On Windows the tests run on a desktop you do not see. SHOW=1 shows them.
 import { spawn, spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -28,6 +29,13 @@ function stop(child) {
   else child.kill();
 }
 
+// On Windows, the windows open on a desktop of their own, out of sight. SHOW=1 opens them on yours.
+function open(args) {
+  if (process.platform !== 'win32' || process.env.SHOW) return spawn(app, args, { stdio: 'ignore' });
+  return spawn('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(here, 'hidden.ps1'), app, args.map((arg) => `"${arg}"`).join(' ')],
+    { stdio: 'ignore', windowsHide: true });
+}
+
 async function run(name, port) {
   const file = path.join(here, `${name}.test.cjs`);
   const cwd = path.join(temp, name);
@@ -45,9 +53,9 @@ async function run(name, port) {
     updateDisabled: true, vaults: { bbbbbbbbbbbbbb12: { path: vault, ts: 17e11, open: true } },
   }));
 
-  const browser = spawn(app, [`--user-data-dir=${path.join(place, 'ud')}`, `--remote-debugging-port=${port}`,
+  const browser = open([`--user-data-dir=${path.join(place, 'ud')}`, `--remote-debugging-port=${port}`,
     '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding',
-    '--disable-features=CalculateNativeWinOcclusion'], { stdio: 'ignore' });
+    '--disable-features=CalculateNativeWinOcclusion']);
   let output = '';
   const test = spawn(process.execPath, [file], { cwd, env: { ...process.env, PORT: String(port), OBSIDIAN: app } });
   for (const stream of [test.stdout, test.stderr]) stream.on('data', (data) => { output += data; });

@@ -39,6 +39,19 @@ export function findTitle(count, lineAt) {
   return null;
 }
 
+// Whether the note has properties, and whether the text below them starts with an H1, which may still be empty.
+export function shapeOf(doc) {
+  let n = 1;
+  let hasProperties = false;
+  if (doc.line(1).text.trimEnd() === '---') {
+    while (++n <= doc.lines && doc.line(n).text.trimEnd() !== '---') if (doc.line(n).text.trim()) hasProperties = true;
+    if (n > doc.lines) return { hasProperties: false, hasHeading: false }; // never closed, so it is text
+    n++;
+  }
+  while (n <= doc.lines && !doc.line(n).text.trim()) n++;
+  return { hasProperties, hasHeading: n <= doc.lines && /^#(?:[ \t]|$)/.test(doc.line(n).text) };
+}
+
 export const titleIn = (doc) => findTitle(doc.lines, (n) => doc.line(n).text);
 
 export function findH1(doc) {
@@ -89,13 +102,18 @@ export function freeName(file, name) {
 
 const folderPath = (folder) => (folder ?? '').replace(/^\/+|\/+$/g, '');
 
-// Returns a check for notes in a templates folder. Get it once when checking many notes.
-export function templateCheck(app) {
+// The folders of Obsidian's own Templates and of Templater.
+export function templateFolders(app) {
   const core = app.internalPlugins?.plugins?.templates;
-  const folders = [
+  return [...new Set([
     core?.enabled && core.instance?.options?.folder,
     app.plugins?.plugins?.['templater-obsidian']?.settings?.templates_folder,
-  ].map((folder) => folderPath(folder || '')).filter(Boolean).map((folder) => `${folder}/`);
+  ].map((folder) => folderPath(folder || '')).filter(Boolean))];
+}
+
+// Returns a check for notes in a templates folder. Get it once when checking many notes.
+export function templateCheck(app) {
+  const folders = templateFolders(app).map((folder) => `${folder}/`);
   return (file) => folders.some((folder) => file.path.startsWith(folder));
 }
 

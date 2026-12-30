@@ -12,7 +12,7 @@ export class BlankNotes extends Component {
     super();
     this.app = plugin.app;
     this.plugin = plugin;
-    this.notes = new Map(); // TFile -> { blank, since, visited, tag }
+    this.notes = new Map(); // TFile -> { blank, since, visited, tag, text }
     this.timer = null;
   }
 
@@ -38,13 +38,15 @@ export class BlankNotes extends Component {
     workspace.onLayoutReady(() => this.restore());
   }
 
-  // "tag" is one Prose wrote into the note itself, which does not make it less blank.
-  add(file, { visited = false, tag = null } = {}) {
-    this.notes.set(file, { blank: true, since: Date.now(), visited, tag });
+  // "tag" is one Prose wrote into the note itself, which does not make it less blank. "text" is all of what a
+  // template wrote: the note is blank for as long as it is exactly that.
+  add(file, { visited = false, tag = null, text = null } = {}) {
+    this.notes.set(file, { blank: true, since: Date.now(), visited, tag, text });
     this.changed();
   }
 
-  isBlank(file, text, tag = this.notes.get(file)?.tag) {
+  isBlank(file, text, { tag, text: template } = this.notes.get(file) ?? {}) {
+    if (template && text.replace(/\r\n?/g, '\n').trimEnd() === template.trimEnd()) return true;
     const end = `\n#${tag}`;
     const written = text.trimEnd();
     return isBlank(tag && written.endsWith(end) ? written.slice(0, -end.length) : text);
@@ -75,16 +77,16 @@ export class BlankNotes extends Component {
 
   // Paths are remembered so blank notes left open when Obsidian quits are still cleaned up.
   changed() {
-    this.app.saveLocalStorage(BLANK_NOTES, [...this.notes].map(([file, { tag }]) => (tag ? { path: file.path, tag } : file.path)));
+    this.app.saveLocalStorage(BLANK_NOTES, [...this.notes].map(([file, { tag, text }]) => (tag || text ? { path: file.path, tag, text } : file.path)));
     this.app.workspace.trigger(BLANK_NOTES);
   }
 
   async restore() {
     const saved = this.app.loadLocalStorage(BLANK_NOTES);
     for (const note of Array.isArray(saved) ? saved : []) {
-      const { path, tag } = typeof note === 'string' ? { path: note } : note;
+      const { path, tag, text } = typeof note === 'string' ? { path: note } : note;
       const file = this.app.vault.getFileByPath(path);
-      if (file && UNTITLED.test(file.basename) && this.isBlank(file, await this.app.vault.read(file), tag)) this.add(file, { visited: true, tag });
+      if (file && UNTITLED.test(file.basename) && this.isBlank(file, await this.app.vault.read(file), { tag, text })) this.add(file, { visited: true, tag, text });
     }
     this.sweepSoon();
   }

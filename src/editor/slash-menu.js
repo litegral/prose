@@ -93,7 +93,8 @@ export class SlashMenu extends EditorSuggest {
 
   getSuggestions({ query, editor, start }) {
     const [, quote, , marker] = LINE_PARTS.exec(editor.getLine(start.line).slice(0, start.ch));
-    const items = quote || marker ? [PLAIN_TEXT, ...SLASH_ITEMS] : SLASH_ITEMS;
+    const items = quote || marker ? [PLAIN_TEXT, ...SLASH_ITEMS] : [...SLASH_ITEMS];
+    if (query && this.plugin.isOn('templates')) items.push(...this.templates());
     if (!query) return items.filter((item) => !item.more || item === PLAIN_TEXT);
     return items.map((item) => [slashRank(item, query, slashKey(query)), item])
       .filter(([rank]) => rank !== null)
@@ -101,8 +102,16 @@ export class SlashMenu extends EditorSuggest {
       .map(([, item]) => item);
   }
 
+  // Found by name, and all of them by the word "template".
+  templates() {
+    const { file } = this.context ?? {};
+    return this.plugin.templates.list().filter((one) => one.file !== file)
+      .map((one) => ({ name: one.name, icon: 'layout-template', words: `template ${one.name.toLowerCase()}`, hint: 'Template', short: '', template: one.file }));
+  }
+
   renderSuggestion(item, el) {
     el.addClass('litegral-slash-item');
+    el.toggleClass('is-template', !!item.template);
     setIcon(el.createSpan('litegral-slash-icon'), item.icon);
     el.createSpan({ cls: 'litegral-slash-name', text: item.name });
     const hint = item.insert ? item.insert() : item.hint;
@@ -112,6 +121,7 @@ export class SlashMenu extends EditorSuggest {
   selectSuggestion(item) {
     const { editor, start, end } = this.context;
     this.close();
+    if (item.template) return void this.plugin.create(() => this.plugin.templates.insert(item.template, editor, start, end));
     if (item.insert) {
       const text = item.insert();
       editor.transaction({ changes: [{ from: start, to: end, text }], selection: { from: { line: start.line, ch: start.ch + text.length } } });

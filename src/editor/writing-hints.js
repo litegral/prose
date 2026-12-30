@@ -66,7 +66,7 @@ export class WritingHints extends Component {
     const around = readAround(state.doc, line.number);
     const text = around && this.textFor(state.doc, line.number, isHeading, around);
     if (!text) return Decoration.none;
-    const cls = `litegral-hint${isHeading ? ' is-title' : ''}${around.hasBody && !this.plugin.isOn('hintsAlways') ? ' is-late' : ''}`;
+    const cls = `litegral-hint${isHeading ? ' is-title' : ''}${around.hasBody && !isHeading && !this.plugin.isOn('hintsAlways') ? ' is-late' : ''}`;
     return Decoration.set(Decoration.line({ class: cls, attributes: { 'data-hint': text } }).range(line.from));
   }
 

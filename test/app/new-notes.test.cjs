@@ -9,7 +9,7 @@ run('nw', 85000, async (a) => {
   };
   const ls = () => fs.readdirSync(vault);
   await ev(
-    `(async()=>{${N}.hello.supported=async()=>false;window.FC=null;${P}.pageCursor=()=>FC;for(const p of ['daily-notes','canvas','bases'])await app.internalPlugins.plugins[p].enable(true)})()`,
+    `(async()=>{${N}.hello.supported=async()=>false;window.FC=null;${P}.pageCursor=()=>FC;await ${P}.setOption('smartLists',false);for(const p of ['daily-notes','canvas','bases'])await app.internalPlugins.plugins[p].enable(true)})()`,
   );
   await sleep(400);
   const mouse = async (x, y, ...t) => {
@@ -40,7 +40,7 @@ run('nw', 85000, async (a) => {
   await mouse(...(await mid('.litegral-new-more')), 'mouseMoved', 'mousePressed', 'mouseReleased');
   await sleep(300);
   const items = () => ev(`[...document.querySelectorAll('.menu .menu-item-title')].map(e=>e.innerText)`);
-  ok('menu', (await items()).join() === 'Note,Private note,Canvas,Base,Daily note', await items());
+  ok('menu', (await items()).join() === 'Note,Private note,From template,Canvas,Base,Daily note', await items());
   await shot('new-menu', { x: 0, y: 0, width: 760, height: 330 });
   const pick = async (t) => {
     await ev(`([...document.querySelectorAll('.menu .menu-item')].find(e=>e.innerText.trim()==='${t}').click(),1)`);
@@ -176,7 +176,7 @@ run('nw', 85000, async (a) => {
   await sleep(300);
   await ev(`app.internalPlugins.plugins.canvas.disable(true)`);
   await menu();
-  ok('canvas off: not offered', (await items()).join() === 'Note,Private note,Base,Daily note', await items());
+  ok('canvas off: not offered', (await items()).join() === 'Note,Private note,From template,Base,Daily note', await items());
   await ev(`(document.body.click(),1)`);
   await ev(`(document.body.classList.replace('theme-dark','theme-light'),1)`);
   await sleep(300);

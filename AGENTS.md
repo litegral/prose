@@ -10,11 +10,13 @@ Calm first: fewer things on screen, nothing that moves or asks for attention. Ne
 
 - `src/main.js`: starts each feature and holds the options.
 - `src/features/`: titles and temporary blank notes.
-- `src/editor/`: slash menu, headings, and the heading bars.
+- `src/editor/`: slash menu, headings, the heading bars and the properties button.
 - `src/layout/`: panes, sidebar header, tab bar and focus mode.
 - `src/note-list/`: the note list and its previews.
+- `src/bases/`: which notes a base keeps out of the note list.
 - `src/media/`: the gallery of attachments.
 - `src/tags/`: tag list, icons and renaming.
+- `src/templates/`: starting notes from templates, and saving notes as them.
 - `src/private-notes/`: encryption, dialogs and Windows Hello.
 - `src/settings/`: the options, the guide and the settings page.
 - `src/notes.js`, `src/events.js`: shared helpers and event names.

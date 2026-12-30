@@ -1,0 +1,35 @@
+const assert = require('assert'), Module = require('module');
+const { load } = require('./load.cjs');
+// A clock that stands still, with only the formats used here.
+const now = { format: (f) => f.replace('YYYY', '2026').replace('MM', '12').replace('DD', '31').replace('HH', '09').replace('mm', '05').replace('ss', '07').replace('[T]', 'T') };
+const mocks = { obsidian: { moment: () => now, EditorSuggest: class {} }, '@codemirror/language': {} };
+const original = Module._load;
+Module._load = (name, ...rest) => mocks[name] ?? original(name, ...rest);
+const T = load('src/templates/template-text.js');
+const at = ({ text, caret }) => `${text.slice(0, caret)}‸${text.slice(caret)}`;
+const start = (text, name = 'Meeting') => T.startNote(text, name, {});
+const eq = (n, a, b) => { assert.deepStrictEqual(a, b, n); console.log('ok', n); };
+
+eq('title placeholder', at(start('# {{title}}\n\n## Agenda\n')), '# ‸\n\n## Agenda\n');
+eq('own name as title', at(start('# Meeting\nx')), '# ‸\nx');
+eq('no title', at(start('## Agenda\n- a')), '# ‸\n\n## Agenda\n- a');
+eq('empty', at(start('')), '# ‸\n');
+eq('properties stay first', at(start('---\ntags: x\n---\nBody')), '---\ntags: x\n---\n# ‸\n\nBody');
+eq('windows line ends', at(start('---\r\na: 1\r\n---\r\n# {{Title}}\r\nx')), '---\na: 1\n---\n# ‸\nx');
+const dated = start('# Week {{date:YYYY-MM}}\nFor {{title}} at {{time}}');
+eq('a title of its own', [dated.title, at(dated), dated.slots], ['Week 2026-12', '# Week 2026-12‸\nFor Week 2026-12 at 09:05', []]);
+eq('part of the title', at(start('# Call with {{title}}\nx')), '# Call with ‸\nx');
+const slots = start('---\nname: {{title}}\n---\n# {{title}}\nHi {{title}}, {{TITLE}}.');
+eq('slots', [slots.text, slots.slots.map((i) => slots.text.slice(i, i + 2)), at(slots)], ['---\nname: \n---\n# \nHi , .', ['\n-', ', ', '.'], '---\nname: \n---\n# ‸\nHi , .']);
+eq('formats', T.fillDates('{{date}} {{Time}} {{date:YYYY}} {{dates}}', { dateFormat: 'DD.MM' }), '31.12 09:05 2026 {{dates}}');
+eq('a $ in a title', T.insertedText('Hi {{title}}', 'M', 'a $& b', {}).body, 'Hi a $& b');
+const props = '---\nname: \nq: ""\n---\n';
+eq('titles in properties', [T.titleAt(props, 10, 'A: b'), T.titleAt(props, 10, 'Plain one'), T.titleAt(props, 15, 'say "x"'), T.titleAt(`${props}x`, props.length, 'A: b')], ['"A: b"', 'Plain one', 'say \\"x\\"', 'A: b']);
+eq('insert', T.insertedText('---\na: 1\n---\n# {{title}}\n\n## Agenda\n', 'M', 'T', {}), { properties: 'a: 1', body: '## Agenda' });
+eq('insert keeps other titles', T.insertedText('# Notes\nx', 'M', 'T', {}), { properties: '', body: '# Notes\nx' });
+eq('save', T.toTemplate('---\ncreated: 2024-01-02\n---\n# With Sam\nx', 'With Sam'), '---\ncreated: "{{date:YYYY-MM-DD}}"\n---\n# {{title}}\nx');
+eq('save, first line is the title', T.toTemplate('With Sam\nx', 'With Sam'), '# {{title}}\nx');
+eq('save, no title', T.toTemplate('Some text\nx', 'With Sam'), '# {{title}}\n\nSome text\nx');
+eq('save and start', at(start(T.toTemplate('---\ncreated: 2024-01-02T10:11\n---\n# Sam\nx', 'Sam'))), '---\ncreated: "2026-12-31T09:05:07"\n---\n# ‸\nx');
+eq('page', T.pageLines('# {{title}}\n## A\n- [ ] do\n- b\n\n1. c\n<% x %>', 'M', {}), [['title is-empty', 'Title'], ['heading', 'A'], ['task', 'do'], ['item', 'b'], ['text', '1. c'], ['text', '…']]);
+eq('templater', [T.usesTemplater('a <% tp.x %>'), T.usesTemplater('a < % b')], [true, false]);

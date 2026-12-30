@@ -1,7 +1,7 @@
 import { Component, MarkdownView, Notice, WorkspaceLeaf, editorInfoField } from 'obsidian';
 import { EditorView } from '@codemirror/view';
 import { DRAFT_NAME } from '../events.js';
-import { UNTITLED, freeName, isNamedAfter, isUserEdit, keepsName, titleIn, toFilename } from '../notes.js';
+import { UNTITLED, freeName, isNamedAfter, isUserEdit, keepsName, shapeOf, templateCheck, titleIn, toFilename } from '../notes.js';
 import { toPreview } from '../note-list/preview.js';
 
 const HAS_H1 = 'litegral-has-h1';
@@ -17,6 +17,8 @@ function hasLineNamed(doc, basename) {
 
 // Feature: the first line is the note's title, and the filename follows it. An H1 always names its file. Any other
 // line does so only if the file is untitled or already has that name, so names chosen by hand stay.
+// A note with properties may be a row of a base, which is known by its file name. There, even an H1 names the file only
+// if it already did, or if the file is still untitled. If the text does not say the name, Obsidian's inline title does.
 export class TitleSync extends Component {
   constructor(plugin) {
     super();
@@ -28,6 +30,7 @@ export class TitleSync extends Component {
     this.pending = null; // { file, title } waiting for the cursor to leave the title. No title: it was cleared
     this.following = new WeakSet(); // files named after their first line
     this.renaming = null;
+    this.shown = new WeakSet(); // views whose inline title is on because the name is nowhere else
     this.registerEvent(this.app.vault.on('rename', (file) => {
       if (file !== this.renaming) this.following.delete(file); // renamed by hand
     }));
@@ -36,22 +39,52 @@ export class TitleSync extends Component {
     this.registerEvent(this.app.workspace.on('file-open', () => this.flush()));
     for (const name of ['file-open', 'layout-change']) this.registerEvent(this.app.workspace.on(name, () => this.markTitles()));
     this.app.workspace.onLayoutReady(() => this.markTitles());
-    this.register(() => this.markTitles(false));
+    this.register(() => {
+      this.markTitles(false);
+      this.eachView((view) => this.showName(view, false));
+    });
     this.patchOpenFile();
   }
 
-  // Whether the note starts with the name of its file.
+  eachView(action) {
+    this.app.workspace.iterateAllLeaves(({ view }) => { if (view instanceof MarkdownView && view.editor?.cm?.state?.doc) action(view); });
+  }
+
+  // Whether the text itself shows what the note is called, or is about to.
   repeatsName(file, doc) {
+    if (!file) return !!titleIn(doc)?.h1;
+    const { hasProperties, hasHeading } = shapeOf(doc);
     const title = titleIn(doc);
-    return !!title && (title.h1 || (!!file && isNamedAfter(file.basename, title.title)));
+    if (title && isNamedAfter(file.basename, title.title)) return true;
+    if (hasHeading) return !hasProperties || UNTITLED.test(file.basename) || this.following.has(file);
+    if (this.following.has(file)) return !!title;
+    return UNTITLED.test(file.basename) && !hasProperties;
+  }
+
+  mark(view, on = true) {
+    const { file } = view;
+    const isLocked = !!view.litegralPrivate && !view.litegralPrivate.open; // the page is empty, the note is not
+    const repeats = on && !!file && (isLocked || templateCheck(this.app)(file) || this.repeatsName(file, view.editor.cm.state.doc));
+    view.contentEl.toggleClass(HAS_H1, repeats);
+    this.showName(view, on && !!file && !repeats);
+  }
+
+  // Turns the inline title on for this note, also if it is off in Obsidian's settings.
+  showName(view, on) {
+    if (on === this.shown.has(view) || typeof view.updateInlineTitleDisplay !== 'function' || typeof view.getInlineTitleShown !== 'function') return;
+    if (on) {
+      this.shown.add(view);
+      view.getInlineTitleShown = () => true;
+    } else {
+      this.shown.delete(view);
+      delete view.getInlineTitleShown;
+    }
+    view.updateInlineTitleDisplay();
   }
 
   // Marks notes that start with their title. styles.css then leaves out Obsidian's inline title, which would repeat it.
   markTitles(on = true) {
-    this.app.workspace.iterateAllLeaves(({ view }) => {
-      const doc = view instanceof MarkdownView && view.editor?.cm?.state?.doc;
-      if (doc) view.contentEl.toggleClass(HAS_H1, on && this.repeatsName(view.file, doc));
-    });
+    this.eachView((view) => this.mark(view, on));
   }
 
   // Obsidian opens new notes with its own title field focused (eState.rename).
@@ -100,8 +133,9 @@ export class TitleSync extends Component {
 
   onUpdate(update) {
     if (update.docChanged) {
-      update.view.dom.closest('.workspace-leaf-content > .view-content')?.toggleClass(HAS_H1, this.repeatsName(update.state.field(editorInfoField, false)?.file, update.state.doc));
       this.trackEdit(update);
+      const view = update.state.field(editorInfoField, false);
+      if (view instanceof MarkdownView && view.editor?.cm === update.view) this.mark(view);
     }
     if (!this.pending) return;
 
@@ -124,9 +158,11 @@ export class TitleSync extends Component {
     const before = titleIn(update.startState.doc);
     const after = titleIn(update.state.doc);
     if (before?.title === after?.title && before?.h1 === after?.h1) return;
-    if (UNTITLED.test(file.basename) || (before && isNamedAfter(file.basename, before.title))) this.following.add(file);
+    const { hasProperties } = shapeOf(update.state.doc);
+    const isNew = UNTITLED.test(file.basename) && (!hasProperties || !!after?.h1);
+    if (isNew || (before && isNamedAfter(file.basename, before.title))) this.following.add(file);
     // File names are not encrypted, so only a heading names a private note, never its first sentence.
-    const names = after && (after.h1 || (this.following.has(file) && !this.plugin.privateNotes.files.has(file)));
+    const names = after && ((after.h1 && (!hasProperties || this.following.has(file))) || (this.following.has(file) && !this.plugin.privateNotes.files.has(file)));
     // A title that is cleared takes its name with it, or the note would keep one that is nowhere in its text.
     const isCleared = !names && this.following.has(file) && !UNTITLED.test(file.basename)
       && !hasLineNamed(update.state.doc, file.basename);

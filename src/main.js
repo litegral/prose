@@ -1,5 +1,7 @@
 import { Keymap, Menu, Notice, Plugin, setIcon } from 'obsidian';
+import { Bases } from './bases/bases.js';
 import { Outline } from './editor/outline.js';
+import { Properties } from './editor/properties.js';
 import { QuietHeadings } from './editor/quiet-headings.js';
 import { RestingNotes } from './editor/resting-notes.js';
 import { SlashMenu } from './editor/slash-menu.js';
@@ -20,6 +22,7 @@ import { OFF_AT_FIRST, OPTION_LIST, optionClass } from './settings/options.js';
 import { createSettingTab } from './settings/settings-tab.js';
 import { TagIcons } from './tags/tag-icons.js';
 import { PRIVATE, TagList } from './tags/tag-list.js';
+import { Templates } from './templates/templates.js';
 
 // Each feature is a Component; add new ones here, and to OPTIONS.
 export default class ProsePlugin extends Plugin {
@@ -27,30 +30,37 @@ export default class ProsePlugin extends Plugin {
     const data = await this.loadData();
     this.options = { ...data?.options }; // key -> false when turned off
     this.lockMinutes = data?.lockMinutes;
+    this.hiddenBases = Array.isArray(data?.hiddenBases) ? data.hiddenBases : [];
     this.noteOrder = Object.hasOwn(NOTE_ORDERS, data?.noteOrder ?? '') ? data.noteOrder : 'created';
     // Some use each other, so all exist before any starts.
     this.blankNotes = new BlankNotes(this);
     this.tagList = new TagList(this);
+    this.bases = new Bases(this);
     this.tagIcons = new TagIcons(this);
     this.notesPanel = new NotesPanel(this);
     this.privateNotes = new PrivateNotes(this);
     this.outline = new Outline(this);
     this.restingNotes = new RestingNotes(this);
+    this.media = new Media(this);
+    this.templates = new Templates(this);
     this.features = [
       ['privateNotes', this.privateNotes],
       ['blankNotes', this.blankNotes],
       ['titles', new TitleSync(this)],
       ['tagIcons', this.tagIcons],
       [null, this.tagList], // always: the icons need to know the tags. The option only hides it.
+      ['smartLists', this.bases],
       [null, this.notesPanel],
       ['panes', new Panes(this)],
       ['panes', new SidebarHeader(this)],
       ['hideRibbon', new Ribbon(this)], // after the header, which places the sidebar button
-      ['media', new Media(this)],
+      ['media', this.media],
+      ['templates', this.templates],
       ['compactTop', new HistoryButtons(this)],
       ['nearTop', new TopHover(this)],
       ['focusMode', new FocusMode(this)],
       ['outline', this.outline],
+      ['quietProperties', new Properties(this)],
       ['quietHeadings', new QuietHeadings(this)],
       ['restingNotes', this.restingNotes],
       ['writingHints', new WritingHints(this)],
@@ -127,6 +137,7 @@ export default class ProsePlugin extends Plugin {
     const add = (title, icon, action) => menu.addItem((item) => item.setTitle(title).setIcon(icon).onClick(action));
     add('Note', 'square-pen', (evt) => this.newNote(evt));
     if (this.isOn('privateNotes')) add('Private note', 'lock', () => this.create(() => this.privateNotes.createNote()));
+    if (this.isOn('templates')) add('From template', 'layout-template', () => this.templates.choose());
     const { commands } = this.app;
     const others = [['Canvas', 'layout-dashboard', 'canvas:new-file'], ['Base', 'layout-list', 'bases:new-file'], ['Daily note', 'calendar-days', 'daily-notes']]
       .filter(([, , id]) => commands.commands[id]);
@@ -168,10 +179,14 @@ export default class ProsePlugin extends Plugin {
     this.applyOptions();
     const { current } = this.tagList;
     if (current && !this.isOn(this.tagList.currentList() ? 'smartLists' : 'tagList')) this.tagList.select(null);
+    this.refreshLists();
+    await this.updateData({ options: this.options });
+  }
+
+  refreshLists() {
     this.tagList.update();
     for (const leaf of this.app.workspace.getLeavesOfType(NOTES_VIEW)) leaf.view.refresh?.();
     this.app.workspace.trigger(LIST_HEADING);
-    await this.updateData({ options: this.options });
   }
 
   // The settings can open in a window of their own, so they are marked too.

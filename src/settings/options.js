@@ -7,8 +7,9 @@ export const OPTIONS = {
     ['writingHints', 'Writing hints', 'A faint line invites you to write in a new note, and on an empty line when you pause.'],
     ['hintsAlways', 'Always show the hint', 'Show it on every empty line at once, without waiting for a pause.', 'writingHints'],
     ['slashMenu', 'Slash menu', 'Type / to add headings, lists, tables and more. Turn it off here if you use another plugin for this. It steps aside for Obsidian\'s own Slash commands.'],
-    ['titles', 'Name notes after their first line', 'The first line is the note\'s title, and the file name follows it. Notes you named yourself keep their name.'],
+    ['titles', 'Name notes after their first line', 'The first line is the note\'s title, and the file name follows it. Notes you named yourself keep their name, and show it at the top if they have no title.'],
     ['blankNotes', 'Temporary blank notes', 'A new note you leave without typing anything disappears.', 'titles'],
+    ['templates', 'Templates', 'Start a note from a template, or save a note as one. Uses the templates you already have in Obsidian or Templater.'],
     ['tagIcons', 'Tag icons', 'Show an icon for each tag, chosen by its meaning. Right-click a tag in the sidebar to change it.'],
   ],
   'Private notes': [
@@ -17,11 +18,11 @@ export const OPTIONS = {
   Sidebar: [
     ['panes', 'Three panes', 'Put the sidebar buttons in their own column, next to the note list. Off brings back Obsidian\'s sidebar.'],
     ['hideRibbon', 'Hide the ribbon', 'Hide Obsidian\'s strip of buttons at the left edge of the window.'],
-    ['smartLists', 'To-do and Private under Notes', 'See all notes with unfinished tasks, or all private notes. Each shows only when there are some.', 'panes'],
+    ['smartLists', 'To-do, Private and Bases under Notes', 'See all notes with unfinished tasks, all private notes, or all bases. Each shows only when there are some.', 'panes'],
     ['tagList', 'Tags in the sidebar', 'List your tags under the buttons. Click one to see its notes.', 'panes'],
     ['capitalTags', 'Capitalize tags in the sidebar', 'Start each tag with a capital letter there. Your notes stay as you wrote them. Off shows tags exactly as typed.', 'tagList'],
     ['foldArrows', 'Show arrows on folded items', 'Keep the arrow in view on Notes and tags while they are folded. Off shows it on hover.', 'panes'],
-    ['otherFiles', 'Canvases and bases in the note list', 'Show them next to your notes.'],
+    ['otherFiles', 'Canvases and bases in the note list', 'Show them next to your notes. Bases stay out while they have their own list under Notes.'],
     ['cardImages', 'Images in the note list', 'Show small previews of a note\'s images.'],
     ['media', 'Media', 'A button beside the vault name opens all your pictures, PDFs and other files as a gallery.'],
     ['quietVault', 'Minimal vault name', 'Show only the vault name, and the settings button on hover. Click the name to switch vaults.'],
@@ -31,6 +32,7 @@ export const OPTIONS = {
   ],
   Editor: [
     ['quietHeadings', 'Hide the # of headings', 'Show a small H1, H2 or H3 beside the heading you are editing instead. Click it to change the heading.'],
+    ['quietProperties', 'Properties behind a button', 'Show a small i in the corner of notes with properties, instead of listing them above the text. Click it to see and edit them.'],
     ['outline', 'Headings beside the note', 'Show a small bar for each heading at the right edge. Point at them for the list, and click a heading to go there.'],
     ['roundedEditor', 'Rounded editor', 'Round the left corners of the editor while the sidebar is open.'],
     ['separateTabs', 'Separate tabs', 'Show tabs as rounded labels instead of joined to the page.'],
@@ -40,7 +42,7 @@ export const OPTIONS = {
   ],
 };
 
-export const ON_MOBILE = new Set(['slashMenu', 'titles', 'blankNotes', 'privateNotes', 'otherFiles', 'cardImages']); // the rest changes the desktop layout
+export const ON_MOBILE = new Set(['slashMenu', 'titles', 'blankNotes', 'templates', 'privateNotes', 'otherFiles', 'cardImages']); // the rest changes the desktop layout
 export const OFF_AT_FIRST = new Set(['lowercase', 'hintsAlways', 'foldArrows']);
 export const OPTION_LIST = Object.values(OPTIONS).flat();
 export const optionClass = (key) => `litegral-no-${key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}`;

@@ -42,14 +42,28 @@ Each feature can be turned off in the settings.
 ![Note list with a canvas](docs/images/canvas.png)
 
 - Shows a preview, tags, images and the date of each note.
-- Includes canvases and bases.
+- Includes canvases.
 - Sort by newest, recently edited or title.
+
+### Templates
+
+- Right-click a note and choose **Save as template**.
+- Start one with **From template**, beside the new note button. Or type `/` and its name in a note.
+- Uses the templates folder you already have in Obsidian or Templater.
+- Find and edit templates in the media gallery.
+
+### Bases and properties
+
+- See all your bases under Notes.
+- A note made in a base is named by its file name. Click the name at the top to change it.
+- Hide a base's notes from the note list: right-click the base. This works for simple filters, such as a tag or a folder.
+- Properties are behind a small **i** in the corner of the note.
 
 ### Editor
 
 ![Slash menu](docs/images/slash-menu.png)
 
-- **Titles:** the file is named after the first line of the note.
+- **Titles:** the file is named after the first line of the note. Notes you named yourself keep their name.
 - **Ready to read:** notes open without a cursor. Click or press Enter to write.
 - **Headings:** the `#` is hidden. Click the small H1 beside a heading to change its level.
 - **Writing hints:** a faint line invites you to write in a new note, or when you pause.

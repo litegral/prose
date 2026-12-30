@@ -29,6 +29,8 @@ const mocks = {
     addIcon() {},
     MarkdownView: class {},
     Modal: class {},
+    FuzzySuggestModal: class {},
+    AbstractInputSuggest: class {},
     Platform: {},
     TFile: class {},
     PluginSettingTab: class {},
@@ -55,7 +57,7 @@ const mocks = {
     Component: class {
       registerEvent() {}
       register(f) {
-        undo = f;
+        if (/openFile/.test(f)) undo = f;
       }
     },
     Notice: class {
