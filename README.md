@@ -52,6 +52,8 @@ Each feature can be turned off in the settings.
 - **Titles:** the file is named after the first line of the note.
 - **Ready to read:** notes open without a cursor. Click or press Enter to write.
 - **Headings:** the `#` is hidden. Click the small H1 beside a heading to change its level.
+- **Writing hints:** a faint line invites you to write in a new note, or when you pause.
+- **To-do and Private:** see every note with unfinished tasks, or all your private notes, right under Notes.
 - **Slash menu:** type `/` to insert headings, lists, tables and more. Shortcuts work too, like `/2` for a second-level heading.
 - **Table of contents:** hover over the bars at the right edge to see the headings.
 - **Focus mode:** hides everything but the note while you type with the sidebars closed.

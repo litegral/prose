@@ -174,9 +174,9 @@ const t = (n, ok, x = '') => {
         `[...app.setting.activeTab.containerEl.querySelectorAll('.setting-item:not(.setting-item-heading)')].filter(e=>!['Password','Windows Hello','Lock automatically'].includes(e.querySelector('.setting-item-name').textContent)).map(e=>[e.querySelector('.setting-item-name').textContent,!!e.querySelector('.checkbox-container.is-enabled'),e.classList.contains('is-disabled')])`,
       );
     let s = await T();
-    t('page: 22 switches, 3 unavailable', s.length === 22 && s.filter((x) => x[2]).length === 3, s);
+    t('page: 26 switches, 5 unavailable', s.length === 26 && s.filter((x) => x[2]).length === 5, s);
     await c.ev(
-      `(async()=>{for(let i=0;i<22;i++){const e=[...app.setting.activeTab.containerEl.querySelectorAll('.setting-item:not(.setting-item-heading)')].filter(e=>!['Password','Windows Hello','Lock automatically'].includes(e.querySelector('.setting-item-name').textContent))[i].querySelector('.checkbox-container:not(.is-enabled)');if(e){e.click();await new Promise(r=>setTimeout(r,120))}}})()`,
+      `(async()=>{for(let i=0;i<26;i++){const e=[...app.setting.activeTab.containerEl.querySelectorAll('.setting-item:not(.setting-item-heading)')].filter(e=>!['Password','Windows Hello','Lock automatically'].includes(e.querySelector('.setting-item-name').textContent))[i].querySelector('.checkbox-container:not(.is-enabled)');if(e){e.click();await new Promise(r=>setTimeout(r,120))}}})()`,
     );
     await sleep(500);
     s = await T();
@@ -196,7 +196,7 @@ const t = (n, ok, x = '') => {
     q = await find(''); t('search emptied', q.split(',').length >= 26, q);
     await c.ev(`${PL}.setOptions({outline:false,lowercase:false}).then(()=>app.setting.activeTab.display())`); await sleep(400);
     const own = await saved();
-    await press('Disable all'); s = await T(); t('disable all', s.length === 22 && s.every((x) => !x[1]), s);
+    await press('Disable all'); s = await T(); t('disable all', s.length === 26 && s.every((x) => !x[1]), s);
     t('nothing left on the page', await c.ev(`![...document.querySelectorAll('.litegral-media-button,.litegral-tags,.litegral-toc')].some(e=>e.offsetParent)`)); t('off is off', await press('Disable all') === true);
     await c.ev(`([...activeDocument.querySelectorAll('.notice a')].at(-1).click(),1)`); await sleep(700);
     s = await T(); t('undo', (await saved()) === own && s.filter((x) => !x[1]).length === 2, [await saved(), own]);

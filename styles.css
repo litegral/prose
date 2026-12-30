@@ -100,7 +100,7 @@ body:not(.is-mobile, .litegral-no-panes, .litegral-no-tag-list) .mod-primary-spl
 .litegral-tags::-webkit-scrollbar {
   display: none;
 }
-.litegral-tag {
+:is(.litegral-tag, .litegral-list-row) {
   display: flex;
   flex: 0 0 auto;
   align-items: center;
@@ -109,11 +109,33 @@ body:not(.is-mobile, .litegral-no-panes, .litegral-no-tag-list) .mod-primary-spl
   overflow: hidden;
   transition: height 160ms var(--anim-motion-swing), margin 160ms var(--anim-motion-swing), opacity 120ms ease-in-out, visibility 160ms;
   gap: var(--size-4-2);
-  padding-inline: calc(6px + var(--depth) * 14px) 6px;
+  padding-inline: calc(6px + var(--depth, 0) * 14px) 6px;
   border-radius: var(--radius-s);
   color: var(--text-muted);
   font-size: var(--font-ui-small);
   cursor: var(--cursor);
+}
+/* To-do and Private, nested under Notes. A new one slides in, so the buttons below do not jump. */
+.litegral-lists {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  margin-top: -2px; /* takes back one gap, so nothing is left when folded */
+  -webkit-app-region: no-drag;
+}
+.litegral-lists:empty {
+  display: none;
+}
+.litegral-list-row {
+  --depth: 1;
+  margin-block: 2px 0;
+}
+@starting-style {
+  .litegral-list-row {
+    height: 0;
+    margin-top: 0;
+    opacity: 0;
+  }
 }
 .litegral-tags-empty {
   padding-inline: 6px;
@@ -121,10 +143,10 @@ body:not(.is-mobile, .litegral-no-panes, .litegral-no-tag-list) .mod-primary-spl
   font-size: var(--font-ui-small);
   line-height: var(--line-height-tight);
 }
-.litegral-tag:hover {
+:is(.litegral-tag, .litegral-list-row):hover {
   background-color: var(--background-modifier-hover);
 }
-.litegral-tag:focus-visible {
+:is(.litegral-tag, .litegral-list-row):focus-visible {
   outline: 2px solid var(--background-modifier-border-focus);
   outline-offset: -2px;
 }
@@ -133,9 +155,9 @@ body:not(.is-mobile, .litegral-no-panes, .litegral-no-tag-list) .mod-primary-spl
   --icon-size: var(--icon-s);
   --icon-stroke: var(--icon-s-stroke-width);
 }
-.litegral-tag.is-folded {
+:is(.litegral-tag, .litegral-list-row).is-folded {
   height: 0;
-  margin-bottom: 0;
+  margin-block: 0;
   opacity: 0;
   visibility: hidden;
 }
@@ -161,8 +183,25 @@ body:not(.litegral-no-capital-tags, .litegral-lowercase) .litegral-tag-name::fir
   transition: opacity 100ms ease-in-out;
   --icon-size: 14px;
 }
-.litegral-tag:is(:hover, :focus-visible) > .litegral-tag-arrow {
+.litegral-tag:is(:hover, :focus-visible) > .litegral-tag-arrow,
+.workspace-tab-header:hover > .litegral-lists-arrow,
+body:not(.litegral-no-fold-arrows) :is(.litegral-tag[aria-expanded="false"] > .litegral-tag-arrow, .litegral-lists-arrow[aria-expanded="false"]),
+.litegral-lists-arrow:focus-visible {
   opacity: 1;
+}
+/* On the Notes button, in line with the arrows of the tags. */
+.workspace-tab-header:has(> .litegral-lists-arrow) {
+  position: relative;
+}
+.litegral-lists-arrow {
+  position: absolute;
+  inset-inline-end: 6px;
+  top: calc(50% - 10px);
+  width: 20px;
+}
+.litegral-lists-arrow:focus-visible {
+  outline: 2px solid var(--background-modifier-border-focus);
+  outline-offset: -2px;
 }
 .litegral-tag-arrow:hover {
   color: var(--text-normal);
@@ -170,11 +209,12 @@ body:not(.litegral-no-capital-tags, .litegral-lowercase) .litegral-tag-name::fir
 .litegral-tag-arrow > svg {
   transition: transform 160ms var(--anim-motion-swing);
 }
-.litegral-tag[aria-expanded="true"] > .litegral-tag-arrow > svg {
+:is(.litegral-tag[aria-expanded="true"] > .litegral-tag-arrow, .litegral-lists-arrow[aria-expanded="true"]) > svg {
   transform: rotate(90deg);
 }
 @media (prefers-reduced-motion: reduce) {
   .litegral-tag,
+  .litegral-list-row,
   .litegral-tag-arrow > svg {
     transition: none;
   }
@@ -201,10 +241,10 @@ body:not(.litegral-no-capital-tags, .litegral-lowercase) .litegral-tag-name::fir
   gap: var(--size-4-3);
 }
 /* While a tag's notes are listed, the tag is the bright one instead of Notes. */
-.workspace-tab-header-container:has(.workspace-tab-header.is-active[data-type="litegral-notes"]) > .litegral-tags > .litegral-tag.is-active {
+.workspace-tab-header-container:has(.workspace-tab-header.is-active[data-type="litegral-notes"]) :is(.litegral-tag, .litegral-list-row).is-active {
   color: var(--text-normal);
 }
-body:not(.is-mobile, .litegral-no-panes, .litegral-no-tag-list) .mod-primary-split .workspace-tabs.mod-top > .workspace-tab-header-container:has(> .litegral-tags.is-filtering) .workspace-tab-header.is-active[data-type="litegral-notes"] :is(.workspace-tab-header-inner-title, .workspace-tab-header-inner-icon) {
+body:not(.is-mobile, .litegral-no-panes) .mod-primary-split .workspace-tabs.mod-top > .workspace-tab-header-container:has(> .litegral-tags.is-filtering) .workspace-tab-header.is-active[data-type="litegral-notes"] :is(.workspace-tab-header-inner-title, .workspace-tab-header-inner-icon) {
   color: var(--text-muted);
 }
 /* Obsidian's own Tags panel is not needed next to these. It shows only if opened by command. */
@@ -605,7 +645,8 @@ body.litegral-focus :is(.workspace, .titlebar, .workspace-ribbon, .mod-root .wor
 }
 
 /* Turned off in settings. */
-body:is(.litegral-no-tag-list, .litegral-no-panes) .litegral-tags {
+body:is(.litegral-no-tag-list, .litegral-no-panes) .litegral-tags,
+body:is(.litegral-no-smart-lists, .litegral-no-panes) :is(.litegral-lists, .litegral-lists-arrow) {
   display: none;
 }
 
@@ -1222,6 +1263,40 @@ body.litegral-focus .litegral-toc:not(.is-open) {
   outline: none;
 }
 
+/* An invitation to write, at the cursor. Out of the flow, so the text and the cursor stay where they are. */
+.cm-line.litegral-hint::before,
+.cm-line.litegral-hint.is-title::after {
+  position: absolute;
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--text-faint);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: litegral-hint 240ms ease-out both;
+}
+.cm-line.litegral-hint:not(.is-title)::before,
+body:not(.litegral-no-quiet-headings) .is-live-preview .cm-line.litegral-hint.is-title::before {
+  content: attr(data-hint);
+}
+/* With the # in view, the title goes after it. */
+body.litegral-no-quiet-headings .cm-line.litegral-hint.is-title::after,
+.markdown-source-view:not(.is-live-preview) .cm-line.litegral-hint.is-title::after {
+  content: attr(data-hint);
+}
+.cm-line.litegral-hint.is-late::before {
+  animation-delay: 1200ms;
+}
+@keyframes litegral-hint {
+  from { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cm-line.litegral-hint::before,
+  .cm-line.litegral-hint.is-title::after {
+    animation-duration: 1ms;
+  }
+}
+
 /* The level of the heading being edited, in the margin. As tall as the first line of the heading, to sit at its middle.
    It takes the place of the fold arrow, except on a folded heading. */
 .litegral-heading-pill {
@@ -1705,7 +1780,7 @@ body.mod-rtl .litegral-media-tile {
   .prompt .suggestion-title > span:not([class]), .search-empty-state, .pane-empty, .backlink-pane > .tree-item-self,
   .metadata-properties-heading, .metadata-add-button, .bases-toolbar .text-button-label,
   .mod-sidedock .workspace-tab-header:not([data-type="markdown"]) .workspace-tab-header-inner-title,
-  .litegral-tag, .litegral-list-title, .litegral-media-heading, .litegral-media-month, .litegral-media-hint, .litegral-media-empty, .litegral-note-date, .litegral-heading-level, .litegral-lock-box, .litegral-slash, button
+  .litegral-tag, .litegral-list-row, .litegral-notes-empty, .litegral-list-title, .litegral-media-heading, .litegral-media-month, .litegral-media-hint, .litegral-media-empty, .litegral-note-date, .litegral-heading-level, .litegral-lock-box, .litegral-slash, button
 ) {
   text-transform: lowercase;
 }

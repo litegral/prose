@@ -17,6 +17,7 @@ const GUIDE = [ // icon, title, text, and true if it also applies on mobile
   ['panel-left', 'Sidebar', 'Each click on the sidebar button shows less: all panes, then the note list and editor, then only the editor.'],
   ['arrow-down-up', 'Sorting', 'Click the heading above the note list to sort by newest, recently edited or title.', true],
   ['hash', 'Tags', 'Type #tag anywhere in a note. Click a tag in the sidebar to see its notes, or Notes to see them all. A note you create there gets the tag. Write #work/clients to nest tags, and click the arrow to fold them. Right-click a tag to rename it in all notes.'],
+  ['square-check', 'To-do and Private', 'Under Notes, To-do shows the notes with unfinished tasks, and Private shows your private notes. Type - [ ] to start a task. Tasks inside a private note are not listed. Click the arrow on Notes to fold them.'],
   ['images', 'Media', 'Click the pictures beside the vault name to see every file in your vault. Search by file name, or by the note a file is in. Drag one out to drop it into your note, or drop files from other apps on the button to add them. Click the heading for one kind of file, or for files that are not in any note.'],
   ['table-of-contents', 'Headings', 'Point at the small bars at the right edge of a note to see its headings, and click one to go there.'],
   ['smile-plus', 'Tag icons', 'Right-click a tag in the sidebar to change its icon.'],

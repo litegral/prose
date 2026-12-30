@@ -46,12 +46,13 @@ export class SidebarHeader extends Component {
       const isNotes = tab?.dataset.type === NOTES_VIEW;
       const { tags, current } = this.plugin.tagList;
       const tag = isNotes ? tags.get(current) : null;
-      const name = tag?.split('/').pop() ?? tab?.querySelector('.workspace-tab-header-inner-title')?.textContent ?? '';
+      const list = isNotes ? this.plugin.tagList.currentList() : null;
+      const name = list?.[0] ?? tag?.split('/').pop() ?? tab?.querySelector('.workspace-tab-header-inner-title')?.textContent ?? '';
       const [first = '', ...rest] = name;
       const text = tag && !this.plugin.isOn('capitalTags') ? name : first.toLocaleUpperCase() + rest.join('');
       if (title.textContent !== text) title.setText(text);
       // A tag has its own icon; a panel has the one on its button.
-      const icon = tag ? getIcon(this.plugin.tagIcons.find(tag) ?? 'hash')
+      const icon = list ? getIcon(list[1]) : tag ? getIcon(this.plugin.tagIcons.find(tag) ?? 'hash')
         : tab?.querySelector('.workspace-tab-header-inner-icon > svg')?.cloneNode(true);
       if (shownIcon !== (icon?.outerHTML ?? '')) {
         shownIcon = icon?.outerHTML ?? '';

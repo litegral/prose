@@ -3,6 +3,7 @@ import { Outline } from './editor/outline.js';
 import { QuietHeadings } from './editor/quiet-headings.js';
 import { RestingNotes } from './editor/resting-notes.js';
 import { SlashMenu } from './editor/slash-menu.js';
+import { WritingHints } from './editor/writing-hints.js';
 import { LIST_HEADING, NOTE_ORDER } from './events.js';
 import { BlankNotes } from './features/blank-notes.js';
 import { TitleSync } from './features/title-sync.js';
@@ -17,7 +18,7 @@ import { PrivateNotes } from './private-notes/private-notes.js';
 import { OFF_AT_FIRST, OPTION_LIST, optionClass } from './settings/options.js';
 import { createSettingTab } from './settings/settings-tab.js';
 import { TagIcons } from './tags/tag-icons.js';
-import { TagList } from './tags/tag-list.js';
+import { PRIVATE, TagList } from './tags/tag-list.js';
 
 // Each feature is a Component; add new ones here, and to OPTIONS.
 export default class ProsePlugin extends Plugin {
@@ -50,6 +51,7 @@ export default class ProsePlugin extends Plugin {
       ['outline', this.outline],
       ['quietHeadings', new QuietHeadings(this)],
       ['restingNotes', this.restingNotes],
+      ['writingHints', new WritingHints(this)],
     ];
     this.running = new Set();
     this.applyOptions();
@@ -113,6 +115,7 @@ export default class ProsePlugin extends Plugin {
   }
 
   newNote(evt) {
+    if (this.tagList.current === PRIVATE && this.isOn('privateNotes')) return this.create(() => this.privateNotes.createNote());
     return this.create(() => this.app.fileManager.createAndOpenMarkdownFile('', Keymap.isModEvent(evt)));
   }
 
@@ -161,7 +164,9 @@ export default class ProsePlugin extends Plugin {
   async setOptions(changes) {
     Object.assign(this.options, changes);
     this.applyOptions();
-    if (!this.isOn('tagList') && this.tagList.current) this.tagList.select(null);
+    const { current } = this.tagList;
+    if (current && !this.isOn(this.tagList.currentList() ? 'smartLists' : 'tagList')) this.tagList.select(null);
+    this.tagList.update();
     for (const leaf of this.app.workspace.getLeavesOfType(NOTES_VIEW)) leaf.view.refresh?.();
     this.app.workspace.trigger(LIST_HEADING);
     await this.updateData({ options: this.options });

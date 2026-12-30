@@ -66,7 +66,10 @@ class NotesView extends ItemView {
         this.refresh();
       }));
     }
-    this.registerEvent(workspace.on('file-open', () => this.markActive()));
+    this.registerEvent(workspace.on('file-open', () => {
+      this.markActive();
+      if (this.plugin.tagList.current) this.refreshSoon(); // a finished note leaves To-do now
+    }));
 
     // More cards are added as the list nears its end, so large vaults stay fast.
     this.registerDomEvent(this.contentEl, 'scroll', () => this.fill());
@@ -155,6 +158,7 @@ class NotesView extends ItemView {
         || a.file.path.localeCompare(b.file.path));
     this.total = files.length;
     this.emptyEl.toggle(files.length === 0);
+    this.emptyEl.setText(tagList.emptyText());
     const [order] = NOTE_ORDERS[noteOrder];
     if (this.sortLabelEl.textContent !== order) this.sortLabelEl.setText(order);
 

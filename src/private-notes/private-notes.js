@@ -54,6 +54,7 @@ export class PrivateNotes extends Component {
     workspace.onLayoutReady(() => {
       if (!this.active) return;
       this.scanned = this.findLocked();
+      this.scanned.then(() => this.plugin.tagList.update());
       // Notes that opened before this feature started.
       for (const view of this.markdownViews()) {
         if (view.file && !view.litegralPrivate && isLockedText(view.getViewData())) view.loadFileInternal(view.file, true);
