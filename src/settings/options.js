@@ -16,6 +16,7 @@ export const OPTIONS = {
   ],
   Sidebar: [
     ['panes', 'Three panes', 'Put the sidebar buttons in their own column, next to the note list. Off brings back Obsidian\'s sidebar.'],
+    ['hideRibbon', 'Hide the ribbon', 'Hide Obsidian\'s strip of buttons at the left edge of the window.'],
     ['smartLists', 'To-do and Private under Notes', 'See all notes with unfinished tasks, or all private notes. Each shows only when there are some.', 'panes'],
     ['tagList', 'Tags in the sidebar', 'List your tags under the buttons. Click one to see its notes.', 'panes'],
     ['capitalTags', 'Capitalize tags in the sidebar', 'Start each tag with a capital letter there. Your notes stay as you wrote them. Off shows tags exactly as typed.', 'tagList'],

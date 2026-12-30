@@ -10,6 +10,7 @@ import { TitleSync } from './features/title-sync.js';
 import { FocusMode } from './layout/focus-mode.js';
 import { HistoryButtons } from './layout/history-buttons.js';
 import { Panes } from './layout/panes.js';
+import { Ribbon } from './layout/ribbon.js';
 import { SidebarHeader } from './layout/sidebar-header.js';
 import { TopHover } from './layout/top-hover.js';
 import { Media } from './media/media.js';
@@ -44,6 +45,7 @@ export default class ProsePlugin extends Plugin {
       [null, this.notesPanel],
       ['panes', new Panes(this)],
       ['panes', new SidebarHeader(this)],
+      ['hideRibbon', new Ribbon(this)], // after the header, which places the sidebar button
       ['media', new Media(this)],
       ['compactTop', new HistoryButtons(this)],
       ['nearTop', new TopHover(this)],
