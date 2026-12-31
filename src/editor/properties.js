@@ -1,4 +1,4 @@
-import { Component, MarkdownView, setIcon } from 'obsidian';
+import { Component, MarkdownView, Platform, setIcon } from 'obsidian';
 import { PRIVATE_KEYS } from '../events.js';
 
 const HIDDEN = 'litegral-quiet-properties'; // body class
@@ -14,7 +14,6 @@ export class Properties extends Component {
   }
 
   onload() {
-    if (document.body.hasClass('is-mobile')) return;
     const { workspace } = this.app;
     this.views = new Map(); // view -> { button, stop }
     this.opened = null; // { view, panel, stop }
@@ -55,7 +54,13 @@ export class Properties extends Component {
 
   enter(view) {
     const { metadataEditor: editor } = view;
-    const button = view.contentEl.createDiv({ cls: 'clickable-icon litegral-properties-button', attr: { 'aria-label': 'Properties', role: 'button', tabindex: '0', 'aria-expanded': 'false' } });
+    // On a phone it stands beside the menu at the top.
+    const place = Platform.isPhone && view.actionsEl ? view.actionsEl : view.contentEl;
+    const button = place.createDiv({ cls: 'clickable-icon litegral-properties-button', attr: { 'aria-label': 'Properties', role: 'button', tabindex: '0', 'aria-expanded': 'false' } });
+    if (place !== view.contentEl) {
+      button.addClass('view-action');
+      place.prepend(button);
+    }
     setIcon(button, 'info');
     button.addEventListener('click', () => this.toggle(view));
     button.addEventListener('keydown', (evt) => {
@@ -127,7 +132,7 @@ export class Properties extends Component {
     const { button } = this.views.get(view);
     const doc = contentEl.ownerDocument;
     const panel = createDiv({ cls: 'litegral-properties', attr: { role: 'dialog', tabindex: '-1' } });
-    button.after(panel);
+    contentEl.append(panel);
     panel.append(containerEl);
     const onLeave = (evt) => { if (!evt.target.closest?.(PART_OF_IT)) this.close(); };
     const onKey = (evt) => {

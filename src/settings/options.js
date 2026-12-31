@@ -1,6 +1,12 @@
+import { Platform } from 'obsidian';
+
 // Everything on the settings page. All are on unless turned off. Turning one off unloads its component,
 // if it has one, and adds a class like litegral-no-focus-mode to the body, which styles.css checks.
 export const OPTIONS = {
+  Phone: [
+    ['phoneLayout', 'Simple phone layout', 'Open to your notes, with one button for a new note. Swipe right in a note to go back to them. Off brings back Obsidian\'s own buttons.'],
+    ['phoneBar', 'Simple keyboard bar', 'Show headings, to-dos, lists, photos and tags above the keyboard. If you chose your own buttons in Obsidian, those stay.'],
+  ],
   Writing: [
     ['focusMode', 'Focus mode', 'With the sidebars closed, everything but your note fades while you type. Move the mouse to bring it back.'],
     ['restingNotes', 'Open notes without a cursor', 'Notes open ready to read. Click or press Enter to write. New notes still open ready to type.'],
@@ -42,7 +48,10 @@ export const OPTIONS = {
   ],
 };
 
-export const ON_MOBILE = new Set(['slashMenu', 'titles', 'blankNotes', 'templates', 'privateNotes', 'otherFiles', 'cardImages']); // the rest changes the desktop layout
+// The rest changes the desktop layout.
+export const ON_MOBILE = new Set(['writingHints', 'hintsAlways', 'slashMenu', 'titles', 'blankNotes', 'templates', 'tagIcons', 'privateNotes', 'smartLists', 'tagList', 'capitalTags', 'otherFiles', 'cardImages', 'lowercase', 'quietHeadings', 'quietProperties']);
+export const ON_PHONE = new Set(['phoneLayout', 'phoneBar']); // only there
+export const isUsable = (key) => (ON_PHONE.has(key) ? Platform.isPhone : !Platform.isMobile || ON_MOBILE.has(key));
 export const OFF_AT_FIRST = new Set(['lowercase', 'hintsAlways', 'foldArrows']);
 export const OPTION_LIST = Object.values(OPTIONS).flat();
 export const optionClass = (key) => `litegral-no-${key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}`;

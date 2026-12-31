@@ -219,6 +219,17 @@ run('ti', 110000, async (a) => {
   await open('Other.md');
   await sleep(900);
   ok('broken properties do not take the name', fs.readdirSync(vault).includes('Kept.md'), fs.readdirSync(vault));
+  // A row of a base opens with its title once, also while the note is still loading.
+  await mk('Row.md', '---\nk: 1\n---\n# Row\n\nText\n');
+  await mk('Rows.base', 'views:\n  - type: table\n    name: Table\n');
+  // On a busy computer Obsidian says that the layout changed before the note is read, and not again after.
+  await ev(`(()=>{const w=app.workspace,o=w.trigger;w.trigger=function(n,...a){if(n!=='layout-change')return o.call(this,n,...a)};window.quick=()=>{delete w.trigger};return 1})()`);
+  await ev(`app.workspace.getMostRecentLeaf(app.workspace.rootSplit).openFile(app.vault.getFileByPath('Rows.base')).then(()=>1)`);
+  await sleep(700);
+  await ev(`(app.workspace.getMostRecentLeaf(app.workspace.rootSplit).openFile(app.vault.getFileByPath('Row.md')),1)`);
+  await sleep(1200);
+  ok('title once', await ev(`[...${V}.contentEl.querySelectorAll('.inline-title')].every(e=>!e.offsetHeight)`));
+  await ev(`(quick(),1)`);
   // off, sort, inline title
   await ev(`${P}.setOption('titles',false)`);
   await sleep(300);

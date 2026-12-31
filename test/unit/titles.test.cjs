@@ -1,6 +1,9 @@
 globalThis.document ??= {
   body: { hasClass: (c) => c === 'is-mobile', toggleClass() {}, removeClass() {}, addClass() {} },
 };
+// An element that takes anything, for the features that draw something when Prose starts.
+const anything = new Proxy(function () {}, { get: (_, key) => (key === Symbol.toPrimitive ? () => '' : anything), apply: () => anything, set: () => true });
+globalThis.createDiv ??= () => anything;
 const assert = require('assert'),
   M = require('module'),
   path = require('path');
@@ -31,7 +34,9 @@ const mocks = {
     Modal: class {},
     FuzzySuggestModal: class {},
     AbstractInputSuggest: class {},
-    Platform: {},
+    Platform: { isMobile: true },
+    debounce: (f) => Object.assign(f, { cancel() {} }),
+    setIcon() {},
     TFile: class {},
     PluginSettingTab: class {},
     EditorSuggest: class {
@@ -51,11 +56,12 @@ const mocks = {
       registerEditorSuggest() {}
       registerMarkdownCodeBlockProcessor() {}
       async loadData() {
-        return { notesPanelAdded: true, options: { privateNotes: false } };
+        return { notesPanelAdded: true, options: { privateNotes: false, tagIcons: false, tagList: false, bases: false, quietHeadings: false, quietProperties: false, writingHints: false, phoneLayout: false, phoneBar: false } };
       }
     },
     Component: class {
       registerEvent() {}
+      registerDomEvent() {}
       register(f) {
         if (/openFile/.test(f)) undo = f;
       }
@@ -95,11 +101,13 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   p.app = {
     saveLocalStorage() {},
     loadLocalStorage: () => null,
+    viewRegistry: { isExtensionRegistered: () => false },
     workspace: {
       trigger: (n, f, x) => {
         if (n.includes('draft')) ev.push(x);
       },
       iterateAllLeaves: () => {},
+      updateOptions() {},
       getActiveFile: () => null,
       on: (e, f) => {
         const o = h[e];
@@ -116,6 +124,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
       },
       getLeavesOfType: () => [
         {
+          view: anything,
           loadIfDeferred: async () => {
             global.loaded = 1;
           },
@@ -123,7 +132,8 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
       ],
       getActiveViewOfType: () => view,
     },
-    vault: { on() {}, process: async (f, fn) => (f.data = fn(f.data || '')) },
+    metadataCache: { on() {}, getTags: () => ({}), getFileCache: () => null },
+    vault: { on() {}, getMarkdownFiles: () => [], getFiles: () => [], process: async (f, fn) => (f.data = fn(f.data || '')) },
     fileManager: {
       renameFile: async (f, n) => {
         renames.push(n);

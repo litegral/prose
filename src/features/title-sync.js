@@ -63,10 +63,20 @@ export class TitleSync extends Component {
 
   mark(view, on = true) {
     const { file } = view;
+    // Still loading: an empty page does not say the name yet, and the title would show twice once it does.
+    if (on && file && typeof view.data !== 'string' && !view.litegralPrivate) return this.markLater(view, file);
     const isLocked = !!view.litegralPrivate && !view.litegralPrivate.open; // the page is empty, the note is not
     const repeats = on && !!file && (isLocked || templateCheck(this.app)(file) || this.repeatsName(file, view.editor.cm.state.doc));
     view.contentEl.toggleClass(HAS_H1, repeats);
     this.showName(view, on && !!file && !repeats);
+  }
+
+  markLater(view, file, tries = 60) {
+    window.setTimeout(() => {
+      if (view.file !== file || !this._loaded) return;
+      if (typeof view.data === 'string' || !tries) this.markTitles();
+      else this.markLater(view, file, tries - 1);
+    }, 50);
   }
 
   // Turns the inline title on for this note, also if it is off in Obsidian's settings.

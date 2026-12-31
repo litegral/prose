@@ -16,9 +16,12 @@ import { Ribbon } from './layout/ribbon.js';
 import { SidebarHeader } from './layout/sidebar-header.js';
 import { TopHover } from './layout/top-hover.js';
 import { Media } from './media/media.js';
-import { NOTES_VIEW, NOTE_ORDERS, NotesPanel } from './note-list/notes-view.js';
+import { PhoneBar } from './mobile/phone-bar.js';
+import { PhoneLayout } from './mobile/phone-layout.js';
+import { NOTE_ORDERS } from './note-list/note-orders.js';
+import { NOTES_VIEW, NotesPanel } from './note-list/notes-view.js';
 import { PrivateNotes } from './private-notes/private-notes.js';
-import { OFF_AT_FIRST, OPTION_LIST, optionClass } from './settings/options.js';
+import { OFF_AT_FIRST, OPTION_LIST, isUsable, optionClass } from './settings/options.js';
 import { createSettingTab } from './settings/settings-tab.js';
 import { TagIcons } from './tags/tag-icons.js';
 import { PRIVATE, TagList } from './tags/tag-list.js';
@@ -43,6 +46,7 @@ export default class ProsePlugin extends Plugin {
     this.restingNotes = new RestingNotes(this);
     this.media = new Media(this);
     this.templates = new Templates(this);
+    this.phone = new PhoneLayout(this);
     this.features = [
       ['privateNotes', this.privateNotes],
       ['blankNotes', this.blankNotes],
@@ -64,6 +68,8 @@ export default class ProsePlugin extends Plugin {
       ['quietHeadings', new QuietHeadings(this)],
       ['restingNotes', this.restingNotes],
       ['writingHints', new WritingHints(this)],
+      ['phoneLayout', this.phone], // last: it arranges what the others add
+      ['phoneBar', new PhoneBar(this)],
     ];
     this.running = new Set();
     this.applyOptions();
@@ -101,7 +107,7 @@ export default class ProsePlugin extends Plugin {
 
   isOn(key) {
     const needs = OPTION_LIST.find(([other]) => other === key)[3];
-    return (this.options[key] ?? !OFF_AT_FIRST.has(key)) && (!needs || this.isOn(needs));
+    return (this.options[key] ?? !OFF_AT_FIRST.has(key)) && (!needs || !isUsable(needs) || this.isOn(needs));
   }
 
   // The cursor's real position within the page, or null if it is outside the window.
@@ -168,6 +174,35 @@ export default class ProsePlugin extends Plugin {
     this.noteOrder = order;
     this.app.workspace.trigger(NOTE_ORDER);
     await this.updateData({ noteOrder: order });
+  }
+
+  // Answers for one of Obsidian's own settings while a feature is on. What the user chose stays saved, untouched.
+  overrideConfig(feature, key, value) {
+    const { vault } = this.app;
+    if (typeof vault.getConfig !== 'function') return false;
+    this.overrides ??= new Map();
+    if (!this.overrides.size) {
+      const isOwn = Object.hasOwn(vault, 'getConfig'); // another plugin may have done the same
+      const original = vault.getConfig;
+      const { overrides } = this;
+      this.patchedConfig = function (name) {
+        return overrides.has(name) ? structuredClone(overrides.get(name)) : original.call(this, name);
+      };
+      this.restoreConfig = () => {
+        if (vault.getConfig !== this.patchedConfig) return; // it only passes everything on now
+        if (isOwn) vault.getConfig = original;
+        else delete vault.getConfig;
+      };
+      vault.getConfig = this.patchedConfig;
+    }
+    this.overrides.set(key, value);
+    vault.trigger('config-changed', key);
+    feature.register(() => {
+      this.overrides.delete(key);
+      if (!this.overrides.size) this.restoreConfig();
+      vault.trigger('config-changed', key);
+    });
+    return true;
   }
 
   setOption(key, on) {

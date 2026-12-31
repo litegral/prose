@@ -789,6 +789,12 @@ body:is(.litegral-no-smart-lists, .litegral-no-panes) :is(.litegral-lists, .lite
   flex: 1 1 180px;
   margin: 0;
 }
+.is-phone .litegral-settings-bar .search-input-container { /* a row of its own, with the two buttons under it */
+  flex: 1 0 100%;
+}
+.is-phone .litegral-settings-bar > button {
+  flex: 1;
+}
 .litegral-settings-empty {
   padding-block: var(--size-4-8);
   text-align: center;
@@ -1117,6 +1123,14 @@ body:not(.is-mobile, .litegral-no-panes) .mod-primary-split .workspace-tabs.mod-
   border-radius: var(--radius-s);
   background-color: var(--background-modifier-hover);
   white-space: nowrap;
+}
+.litegral-note-tag.is-long {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
 }
 .litegral-note-tag-icon {
   display: inline-block;
@@ -1984,4 +1998,306 @@ body.mod-rtl .litegral-media-tile {
 }
 body.litegral-focus .litegral-properties-button {
   opacity: 0;
+}
+
+/* The top of the note list on mobile: its name, search and a menu. It stays while the cards scroll under it. */
+.is-mobile .workspace-leaf-content[data-type="litegral-notes"] > .litegral-notes {
+  --page: var(--size-4-5);
+  padding: 0 var(--size-4-2) calc(var(--safe-area-inset-bottom) + 104px); /* the last card clears the round button */
+  overscroll-behavior-y: contain;
+}
+.is-mobile .litegral-notes > .litegral-notes-sort {
+  display: none;
+}
+.litegral-home-bar {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  display: flex;
+  align-items: center;
+  height: 56px;
+  margin-inline: calc(-1 * var(--size-4-2));
+  padding-inline: var(--page) var(--size-4-2);
+  background-color: var(--mobile-sidebar-background, var(--background-primary));
+}
+.litegral-home-bar::after {
+  content: "";
+  position: absolute;
+  inset: 100% 0 auto;
+  height: 12px;
+  background: linear-gradient(to bottom, var(--mobile-sidebar-background, var(--background-primary)), transparent);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 150ms ease-in-out;
+}
+.litegral-home-bar.is-stuck::after {
+  opacity: 1;
+}
+.litegral-home-bar > button,
+.litegral-home-new,
+.litegral-back {
+  -webkit-tap-highlight-color: transparent;
+}
+.litegral-home-bar > .litegral-home-title {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 4px;
+  min-width: 0;
+  height: 44px;
+  margin-inline-end: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--text-normal);
+  font-size: 28px;
+  font-weight: var(--font-bold);
+  letter-spacing: -0.02em;
+}
+.litegral-home-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.litegral-home-arrow {
+  display: flex;
+  flex: none;
+  margin-top: 4px;
+  color: var(--text-faint);
+  --icon-size: 20px;
+  --icon-stroke: 2.5px;
+}
+.litegral-home-bar > .litegral-home-button {
+  flex: 0 0 44px;
+  height: 44px;
+  color: var(--text-muted);
+  --icon-size: 22px;
+  --icon-stroke: 2px;
+}
+:is(.litegral-home-title, .litegral-home-button):active {
+  opacity: 0.5;
+}
+/* The new note button, where the thumb is. */
+.workspace-leaf-content[data-type="litegral-notes"] {
+  position: relative;
+}
+.workspace-leaf-content[data-type="litegral-notes"] > .litegral-home-new {
+  position: absolute;
+  z-index: 3;
+  inset-inline-end: var(--size-4-5);
+  bottom: max(var(--safe-area-inset-bottom), var(--size-4-5));
+  width: 60px;
+  height: 60px;
+  padding: 0;
+  border-radius: 50%;
+  background-color: var(--interactive-accent);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 12%), 0 8px 24px rgb(0 0 0 / 16%);
+  color: var(--text-on-accent);
+  transition: scale 160ms var(--anim-motion-swing);
+  --icon-size: 26px;
+  --icon-stroke: 2px;
+}
+.workspace-leaf-content[data-type="litegral-notes"] > .litegral-home-new:active {
+  scale: 0.92;
+}
+/* Cards for a finger: larger text, a touch answers at once, and no mark on the note behind the list. */
+.is-mobile .litegral-note-card {
+  --card-padding: 12px;
+  --title-size: 17px;
+  --body-size: 15px;
+  --date-size: 13px;
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+.is-mobile .litegral-note-title {
+  color: var(--text-normal);
+}
+.is-phone .litegral-note-card:is(:hover, .is-active):not(:active) {
+  background-color: transparent;
+}
+.is-phone .litegral-note-card:not(:active):is(:hover, .is-active)::before,
+.is-phone .litegral-note-card:not(:active):is(:hover, .is-active) + .litegral-note-card::before {
+  opacity: 1;
+}
+.is-mobile .litegral-note-images > img {
+  flex-basis: 84px;
+  height: 64px;
+}
+.is-mobile .litegral-notes-empty {
+  padding: 30vh var(--size-4-8) 0;
+  font-size: var(--font-ui-medium);
+  text-align: center;
+}
+
+/* The sheet with lists and tags. */
+.litegral-sheet-container.modal-container {
+  align-items: flex-end;
+}
+.litegral-sheet-container > .modal.litegral-sheet {
+  width: 100%;
+  max-width: 560px;
+  height: auto;
+  max-height: 75vh;
+  margin: auto auto 0;
+  padding: 0;
+  border-radius: 20px 20px 0 0;
+  transition: translate 200ms var(--anim-motion-swing);
+}
+.litegral-sheet.is-dragged {
+  transition: none;
+}
+.litegral-sheet > :is(.modal-close-button, .modal-header, .modal-header-button) {
+  display: none;
+}
+.litegral-sheet-grip {
+  flex: none;
+  display: grid;
+  place-items: center;
+  height: 28px;
+  touch-action: none;
+}
+.litegral-sheet-grip::before {
+  content: "";
+  width: 36px;
+  height: 5px;
+  border-radius: 3px;
+  background-color: var(--background-modifier-border-hover);
+}
+.litegral-sheet > .modal-content {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 0 var(--size-4-3) calc(var(--safe-area-inset-bottom) + var(--size-4-4));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.litegral-sheet :is(.litegral-tag, .litegral-list-row) {
+  --depth: 0;
+  height: 48px;
+  margin: 0;
+  gap: var(--size-4-3);
+  padding-inline: calc(var(--size-4-3) + var(--depth, 0) * 24px) var(--size-4-1);
+  border-radius: 12px;
+  color: var(--text-normal);
+  font-size: 17px;
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+.litegral-sheet .litegral-tag-icon {
+  color: var(--text-muted);
+  --icon-size: 20px;
+}
+.litegral-sheet :is(.litegral-tag, .litegral-list-row):hover {
+  background-color: transparent;
+}
+.litegral-sheet :is(.litegral-tag, .litegral-list-row):is(.is-active, :active) {
+  background-color: var(--background-modifier-hover);
+}
+.litegral-sheet :is(.litegral-tag, .litegral-list-row).is-folded {
+  height: 0;
+}
+.litegral-sheet .litegral-lists {
+  margin: 0;
+}
+.litegral-sheet .litegral-tags {
+  flex: none;
+  margin: var(--size-4-2) 0 0;
+  padding-top: var(--size-4-2);
+  border-top: 1px solid var(--background-modifier-border);
+  overflow: visible;
+}
+.litegral-sheet .litegral-tag > .litegral-tag-arrow {
+  flex-basis: 44px;
+  height: 44px;
+  opacity: 1;
+  --icon-size: 18px;
+}
+.litegral-sheet .litegral-tags-empty {
+  padding: var(--size-4-3);
+  font-size: var(--font-ui-small);
+}
+
+/* The phone layout. Obsidian's bottom bar goes, and the list has the whole screen. */
+.litegral-phone .mobile-navbar {
+  display: none;
+}
+.litegral-phone .workspace-drawer.mod-left:not(.is-pinned, .is-docking) {
+  --mobile-sidebar-background: var(--background-primary);
+  width: 100%;
+  max-width: none;
+  border: 0;
+  border-radius: 0;
+}
+.litegral-phone .workspace-drawer.mod-left :is(.workspace-drawer-header, .workspace-drawer-tab-bar, .workspace-drawer-bottom-strip) {
+  display: none;
+}
+.litegral-phone .workspace-drawer.mod-left > .workspace-drawer-inner {
+  padding-top: var(--safe-area-inset-top);
+  padding-bottom: 0;
+}
+.litegral-phone .workspace-drawer .workspace-leaf-content[data-type="litegral-notes"]::after {
+  content: none;
+}
+.litegral-panel-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--size-4-3);
+  height: 56px;
+  padding-inline: var(--size-4-3);
+}
+.litegral-panel-bar > .litegral-back {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+.litegral-panel-title {
+  overflow: hidden;
+  font-size: var(--font-ui-large);
+  font-weight: var(--font-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.litegral-on-notes .litegral-panel-bar,
+.workspace-drawer:is(.is-pinned, .is-docking) .litegral-panel-bar {
+  display: none;
+}
+/* The top of a note: back, properties and the menu. The name shows once the title has scrolled away. */
+.litegral-phone .mod-root .view-header .mod-left-split-toggle,
+.litegral-phone .mod-root .workspace-leaf-content[data-type="markdown"] > .view-header .mod-view-mode {
+  display: none;
+}
+.litegral-phone .mod-root .workspace-leaf-content[data-type="markdown"] > .view-header > .view-header-title-container {
+  display: flex;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 150ms ease-in-out;
+}
+.litegral-phone .mod-root .workspace-leaf-content[data-type="markdown"].litegral-is-scrolled > .view-header > .view-header-title-container {
+  opacity: 1;
+}
+.litegral-phone .mod-root .workspace-leaf-content[data-type="markdown"] > .view-header .view-header-title-parent {
+  display: none;
+}
+.is-phone .view-actions > .litegral-properties-button.is-active {
+  color: var(--text-accent);
+}
+.is-phone .litegral-properties {
+  top: calc(var(--safe-area-inset-top) + var(--view-header-height) + var(--size-4-3));
+  inset-inline: var(--size-4-3);
+  width: auto;
+  max-width: none;
+  max-height: 60vh;
+}
+/* The level of a heading is on the bar above the keyboard, and there is no margin for it here. */
+.is-phone .litegral-heading-pill {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .litegral-sheet,
+  .litegral-home-new {
+    transition: none;
+  }
 }

@@ -17,7 +17,6 @@ export class Bases extends Component {
   }
 
   onload() {
-    if (document.body.hasClass('is-mobile')) return;
     const { vault, workspace } = this.app;
     this.isOn = true;
     this.hiding = new Set(this.plugin.hiddenBases);

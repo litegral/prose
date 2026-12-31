@@ -17,7 +17,7 @@ function flattenTables(text) {
     for (i += 2; i < lines.length && lines[i].includes('|'); i++) rows.push(lines[i]);
     i--;
     out.push(rows
-      .map((row) => row.split(/(?<!\\)\|/).map((cell) => cell.replace(/\\\|/g, '|').trim()).filter(Boolean).join(', '))
+      .map((row) => (row.match(/(?:\\.|[^|])+/g) ?? []).map((cell) => cell.replace(/\\\|/g, '|').trim()).filter(Boolean).join(', '))
       .filter(Boolean).join(' · '));
   }
   return out.join('\n');

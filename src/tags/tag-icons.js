@@ -27,7 +27,6 @@ export class TagIcons extends Component {
   }
 
   onload() {
-    if (document.body.hasClass('is-mobile')) return;
     // Another version may match differently.
     const saved = this.app.loadLocalStorage(AUTO_ICONS_KEY);
     if (saved?.version === this.plugin.manifest.version) this.auto = new Map(saved.icons);

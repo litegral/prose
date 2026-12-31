@@ -1,19 +1,16 @@
-import { Component, ItemView, Keymap, Menu, debounce, moment, setIcon } from 'obsidian';
+import { Component, ItemView, Keymap, Menu, Platform, debounce, moment, setIcon } from 'obsidian';
 import { BASES, BLANK_NOTES, DRAFT_NAME, NOTE_ORDER, PRIVATE_KEYS, TAG_FILTER } from '../events.js';
+import { ListHeading } from '../mobile/list-heading.js';
 import { NAME_LENGTH, findTitle, isNamedAfter, templateCheck, toFilename } from '../notes.js';
 import { isLockedText } from '../private-notes/encryption.js';
 import { noteTags } from '../tags/note-tags.js';
 import { BASE_LIST } from '../tags/tag-list.js';
+import { NOTE_ORDERS } from './note-orders.js';
 import { CARD_TAG, OTHER_FILES, addCensoredText, createdTime, noteImages, toPreview } from './preview.js';
 
+const PANEL_ADDED_KEY = 'prose-by-litegral-notes-panel'; // on this device
 export const NOTES_VIEW = 'litegral-notes';
 const NOTES_BATCH = 50;
-
-export const NOTE_ORDERS = { // key -> label, icon; the first is the default
-  created: ['Newest first', 'calendar'],
-  edited: ['Recently edited', 'clock'],
-  title: ['Title A to Z', 'arrow-down-az'],
-};
 
 const NAME_ORDER = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
 
@@ -37,6 +34,8 @@ class NotesView extends ItemView {
     this.contentEl.empty();
     this.contentEl.addClass('litegral-notes');
     // Shown where the heading above the list is not: on mobile, in the right sidebar and with "Three panes" off.
+    // On mobile the list has its own heading.
+    if (Platform.isMobile) this.heading = this.addChild(new ListHeading(this.plugin, this));
     this.sortEl = this.contentEl.createEl('button', { cls: 'clickable-icon litegral-notes-sort', attr: { 'aria-haspopup': 'menu' } });
     this.sortLabelEl = this.sortEl.createSpan();
     setIcon(this.sortEl.createSpan('litegral-notes-sort-arrow'), 'chevron-down');
@@ -221,8 +220,14 @@ class NotesView extends ItemView {
     }
     const open = (evt) => {
       this.markActive(file); // at once, so the highlight does not dip while the note loads
-      this.app.workspace.getLeaf(Keymap.isModEvent(evt)).openFile(file, { active: true });
+      // On a phone the list is in front of the note, and moves away once that is there.
+      if (Platform.isPhone && this.plugin.phone.isHome()) this.plugin.phone.open(file);
+      else this.app.workspace.getLeaf(Keymap.isModEvent(evt)).openFile(file, { active: true });
     };
+    // A long press showed the menu: lifting the finger is not a tap, which would open the note and close the menu.
+    let isHeld = false;
+    el.addEventListener('touchstart', () => { isHeld = false; }, { passive: true });
+    el.addEventListener('touchend', (evt) => { if (isHeld) evt.preventDefault(); });
     el.addEventListener('click', open);
     el.addEventListener('auxclick', (evt) => { if (evt.button === 1) open(evt); });
     el.addEventListener('mousedown', (evt) => { if (evt.button === 1) evt.preventDefault(); });
@@ -233,6 +238,7 @@ class NotesView extends ItemView {
     });
     el.addEventListener('contextmenu', (evt) => {
       evt.preventDefault();
+      isHeld = Platform.isMobile;
       const menu = new Menu();
       this.app.workspace.trigger('file-menu', menu, file, 'file-explorer-context-menu', null);
       // A note is renamed by its title. These have none, and Obsidian adds this only in its own file list.
@@ -333,6 +339,7 @@ class NotesView extends ItemView {
       }
       const url = part.icon && tagIcons.url(part.icon);
       const el = card.bodyEl.createSpan({ cls: 'litegral-note-tag', text: `${url ? '' : '#'}${part.tag.split('/').filter(Boolean).pop()}` });
+      el.toggleClass('is-long', el.textContent.length > 20); // may not fit on the card: ends in dots then
       if (!url) continue;
       const iconEl = createSpan('litegral-note-tag-icon');
       iconEl.style.setProperty('--litegral-tag-icon', url);
@@ -371,6 +378,14 @@ export class NotesPanel extends Component {
     plugin.app.workspace.onLayoutReady(async () => {
       // Hidden sidebar panels load lazily; load ours now so its plus button is always there.
       for (const leaf of plugin.app.workspace.getLeavesOfType(NOTES_VIEW)) await leaf.loadIfDeferred?.();
+      // Phones and tablets have panels of their own, but can get the settings of a computer through sync. So these
+      // remember it on the device.
+      if (Platform.isMobile) {
+        if (plugin.app.loadLocalStorage(PANEL_ADDED_KEY)) return;
+        if (!plugin.app.workspace.getLeavesOfType(NOTES_VIEW).length) await this.show();
+        plugin.app.saveLocalStorage(PANEL_ADDED_KEY, true);
+        return;
+      }
       const data = (await plugin.loadData()) ?? {};
       if (data.notesPanelAdded) return;
       await this.show();

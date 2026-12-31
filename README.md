@@ -59,6 +59,13 @@ Each feature can be turned off in the settings.
 - Hide a base's notes from the note list: right-click the base. This works for simple filters, such as a tag or a folder.
 - Properties are behind a small **i** in the corner of the note.
 
+### On your phone
+
+- Obsidian opens to your notes. Swipe right in a note to come back to them.
+- One round button starts a new note. Hold it for templates and private notes.
+- Tap the name above the list for your tags, To-do, Private and Bases.
+- Hold a note to lock it, delete it or save it as a template.
+
 ### Editor
 
 ![Slash menu](docs/images/slash-menu.png)
@@ -107,7 +114,7 @@ Use the two buttons under **Other ways to install** on [prose.litegral.com](http
 
 </details>
 
-Requires Obsidian 1.16.2 or later on desktop. Tested on Windows. Not yet tested on macOS and Linux.
+Available on all platforms supported by Obsidian. Requires Obsidian 1.16.2 or later.
 
 ## About private notes
 

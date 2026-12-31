@@ -1,4 +1,4 @@
-import { Component, debounce, setIcon } from 'obsidian';
+import { Component, Platform, debounce, setIcon } from 'obsidian';
 import { LIST_HEADING, PRIVATE_KEYS, TAG_FILTER } from '../events.js';
 import { NOTES_VIEW } from '../note-list/notes-view.js';
 import { templateCheck } from '../notes.js';
@@ -63,7 +63,6 @@ export class TagList extends Component {
   }
 
   onload() {
-    if (document.body.hasClass('is-mobile')) return;
     const { vault, metadataCache } = this.app;
     this.el = createDiv('litegral-tags');
     this.listsEl = createDiv('litegral-lists');
@@ -90,6 +89,12 @@ export class TagList extends Component {
       const leaves = this.workspace.getLeavesOfType(NOTES_VIEW);
       if (this.current && !this.listsArrow.contains(evt.target) && leaves.some((leaf) => leaf.tabHeaderEl?.contains(evt.target))) this.select(null);
     }, { capture: true });
+    if (Platform.isMobile) { // the sheet in mobile/list-sheet.js shows the rows instead
+      this.listsFolded = false;
+      this.workspace.onLayoutReady(() => this.update());
+      this.register(() => queueUpdate.cancel());
+      return;
+    }
     // The top panel group can be replaced when panels are moved around. Obsidian also takes out what it does not
     // know when it arranges the panel buttons, so this puts the lists back before that is ever drawn.
     let buttons = null;

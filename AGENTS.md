@@ -12,6 +12,7 @@ Calm first: fewer things on screen, nothing that moves or asks for attention. Ne
 - `src/features/`: titles and temporary blank notes.
 - `src/editor/`: slash menu, headings, the heading bars and the properties button.
 - `src/layout/`: panes, sidebar header, tab bar and focus mode.
+- `src/mobile/`: the phone layout, the top of the list, its sheet and the bar above the keyboard.
 - `src/note-list/`: the note list and its previews.
 - `src/bases/`: which notes a base keeps out of the note list.
 - `src/media/`: the gallery of attachments.

@@ -24,7 +24,6 @@ export class QuietHeadings extends Component {
   }
 
   onload() {
-    if (document.body.hasClass('is-mobile')) return;
     this.plugin.addEditorExtension(this, [
       this.marks(),
       EditorState.transactionFilter.of((tr) => this.keepOutside(tr)),

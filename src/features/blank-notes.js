@@ -65,7 +65,26 @@ export class BlankNotes extends Component {
   // Left blank and closed: gone for the user, even though the file is deleted a moment later.
   isHidden(file) {
     const note = this.notes.get(file);
-    return !!note && note.blank && note.visited && !this.leavesOf(file).length;
+    return !!note && note.blank && note.visited && (note.leaving || !this.leavesOf(file).length);
+  }
+
+  // On a phone the note stays open behind the list. A blank one leaves the list at once, and closes when that has
+  // slid in: call the result with true then, or with false if the user came straight back.
+  leaveFor(file) {
+    const note = this.notes.get(file);
+    if (!note?.blank) return null;
+    note.visited = true;
+    note.leaving = true;
+    this.app.workspace.trigger(BLANK_NOTES);
+    return (isGone) => {
+      note.leaving = false;
+      if (isGone && this.notes.get(file) === note && note.blank) {
+        const leaves = this.leavesOf(file);
+        if (leaves.every((leaf) => this.isBlank(file, leaf.view?.getViewData?.() ?? ''))) for (const leaf of leaves) if (!leaf.getViewState().pinned) leaf.detach();
+        this.sweepSoon();
+      }
+      this.app.workspace.trigger(BLANK_NOTES);
+    };
   }
 
   setBlank(file, blank) {

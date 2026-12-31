@@ -1,4 +1,4 @@
-import { Component, editorInfoField } from 'obsidian';
+import { Component, Platform, editorInfoField } from 'obsidian';
 import { Decoration, ViewPlugin } from '@codemirror/view';
 
 const BLOCK = /^\s*(?:>\s*)*(`{3,}|~{3,}|\$\$|%%)/; // starts code, math or a comment
@@ -45,7 +45,6 @@ export class WritingHints extends Component {
   }
 
   onload() {
-    if (document.body.hasClass('is-mobile')) return;
     const draw = (view) => this.draw(view);
     this.plugin.addEditorExtension(this, ViewPlugin.fromClass(class {
       constructor(view) { this.decorations = draw(view); }
@@ -75,6 +74,7 @@ export class WritingHints extends Component {
     // A blank line between two paragraphs is only space.
     if (hasBody && !this.plugin.isOn('hintsAlways') && n < doc.lines && doc.line(n + 1).text.trim()) return null;
     const verb = hasBody ? 'Keep writing' : 'Start writing';
+    if (Platform.isMobile) return verb; // the / is hard to reach there, and the bar above the keyboard does the same
     const hasMenu = this.plugin.isOn('slashMenu') || this.app.internalPlugins?.getEnabledPluginById?.('slash-command');
     return hasMenu ? `${verb}, or press / for more` : verb;
   }
