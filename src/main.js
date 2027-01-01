@@ -13,6 +13,7 @@ import { FocusMode } from './layout/focus-mode.js';
 import { HistoryButtons } from './layout/history-buttons.js';
 import { Panes } from './layout/panes.js';
 import { Ribbon } from './layout/ribbon.js';
+import { SidebarColors } from './layout/sidebar-colors.js';
 import { SidebarHeader } from './layout/sidebar-header.js';
 import { TopHover } from './layout/top-hover.js';
 import { Media } from './media/media.js';
@@ -55,6 +56,7 @@ export default class ProsePlugin extends Plugin {
       [null, this.tagList], // always: the icons need to know the tags. The option only hides it.
       ['smartLists', this.bases],
       [null, this.notesPanel],
+      [null, new SidebarColors(this)],
       ['panes', new Panes(this)],
       ['panes', new SidebarHeader(this)],
       ['hideRibbon', new Ribbon(this)], // after the header, which places the sidebar button

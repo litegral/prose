@@ -27,7 +27,7 @@ body:not(.is-mobile, .litegral-no-panes) {
 }
 body:not(.is-mobile, .litegral-no-panes) .workspace > .mod-primary-split {
   max-width: calc(100% - var(--litegral-nav-width) - 200px); /* always leaves some editor */
-  margin-inline-start: var(--litegral-nav-width);
+  margin-inline-start: var(--litegral-nav-width) !important;
   transition: margin 140ms var(--anim-motion-swing);
   /* While sliding, the list is cut off at the editor but the navbar is not. */
   overflow: visible !important;
@@ -38,11 +38,11 @@ body.mod-rtl:not(.is-mobile, .litegral-no-panes) .workspace > .mod-primary-split
 }
 body:not(.is-mobile, .litegral-no-panes).litegral-nav-hidden .workspace > .mod-primary-split,
 body:not(.is-mobile, .litegral-no-panes) .workspace > .mod-primary-split.is-sidedock-collapsed {
-  margin-inline-start: 0;
+  margin-inline-start: 0 !important;
 }
 @starting-style {
   body:not(.is-mobile, .litegral-no-panes) .workspace > .mod-primary-split {
-    margin-inline-start: 0;
+    margin-inline-start: 0 !important;
   }
 }
 body:not(.is-mobile, .litegral-no-panes) .mod-primary-split .workspace-tabs.mod-top {
@@ -50,9 +50,12 @@ body:not(.is-mobile, .litegral-no-panes) .mod-primary-split .workspace-tabs.mod-
 }
 body:not(.is-mobile, .litegral-no-panes) .mod-primary-split .workspace-tabs.mod-top > .workspace-tab-header-container,
 body:not(.is-mobile, .litegral-no-panes) .workspace-split.mod-primary-split > .workspace-sidedock-vault-profile {
-  position: absolute;
-  inset-inline-start: calc(-1 * var(--litegral-nav-width));
-  width: var(--litegral-nav-width);
+  /* Some themes turn this into a bar of icons, or move the vault row, with very specific rules. Then the buttons
+     would end up outside the window, so here and below the place and size are not up to the theme. */
+  position: absolute !important;
+  inset-inline: calc(-1 * var(--litegral-nav-width)) auto !important;
+  width: var(--litegral-nav-width) !important;
+  margin: 0 !important;
   transition: visibility 140ms;
 }
 body:not(.is-mobile, .litegral-no-panes).litegral-nav-hidden .mod-primary-split .workspace-tabs.mod-top > .workspace-tab-header-container,
@@ -60,9 +63,10 @@ body:not(.is-mobile, .litegral-no-panes).litegral-nav-hidden .workspace-split.mo
   visibility: hidden;
 }
 body:not(.is-mobile, .litegral-no-panes) .mod-primary-split .workspace-tabs.mod-top > .workspace-tab-header-container {
-  top: 0;
-  height: 100%;
-  padding: calc(var(--header-height) + var(--size-4-1)) var(--size-4-2) 44px; /* room for the vault row */
+  inset-block: 0 auto !important;
+  height: 100% !important;
+  max-height: none !important;
+  padding: calc(var(--header-height) + var(--size-4-1)) var(--size-4-2) 44px !important; /* room for the vault row */
   border-inline-end: 1px solid var(--background-modifier-border);
   -webkit-app-region: no-drag; /* or the window would move instead of the vault row getting the click */
 }
@@ -75,15 +79,18 @@ body:not(.is-mobile, .litegral-no-panes) .mod-primary-split .workspace-tabs.mod-
   -webkit-app-region: drag;
 }
 body:not(.is-mobile, .litegral-no-panes) .workspace-split.mod-primary-split > .workspace-sidedock-vault-profile {
-  bottom: 0;
-  z-index: 1; /* above the navbar */
+  inset-block: auto 0 !important;
+  z-index: 2; /* above the navbar */
+  opacity: 1;
+  pointer-events: auto !important;
   border-inline-end: 1px solid var(--background-modifier-border);
 }
 
 /* Tags in the navbar, in the style of the panel buttons; nested ones are indented. They scroll on
    their own if there are many. */
 body:not(.is-mobile, .litegral-no-panes) .mod-primary-split .workspace-tabs.mod-top > .workspace-tab-header-container:has(> .litegral-tags) {
-  flex-direction: column;
+  flex-direction: column !important;
+  align-items: stretch !important;
 }
 body:not(.is-mobile, .litegral-no-panes) .mod-primary-split .workspace-tabs.mod-top > .workspace-tab-header-container:has(> .litegral-tags) > .workspace-tab-header-container-inner {
   flex: 0 0 auto;
@@ -97,8 +104,36 @@ body:not(.is-mobile, .litegral-no-panes) .mod-primary-split .workspace-tabs.mod-
   overflow-y: auto;
   -webkit-app-region: no-drag;
 }
-.litegral-tags::-webkit-scrollbar {
-  display: none;
+/* The scrollbar has the space beside the rows, so they stay as wide as the buttons above. */
+body:not(.is-mobile) .litegral-tags {
+  margin-inline-end: calc(-1 * var(--size-4-2));
+  scrollbar-gutter: stable;
+}
+/* Slim scrollbars for the tags and the notes. They show while the cursor is on the list. */
+body:not(.is-mobile) :is(.litegral-tags, .workspace-leaf-content[data-type="litegral-notes"] > .litegral-notes) {
+  --litegral-scrollbar: transparent; /* changed on the list itself, or the scrollbar would not be redrawn */
+  scrollbar-width: auto; /* a theme that sets these would switch off the rules below */
+  scrollbar-color: auto;
+}
+body:not(.is-mobile) :is(.litegral-tags, .workspace-leaf-content[data-type="litegral-notes"] > .litegral-notes)::-webkit-scrollbar {
+  display: block;
+  width: 8px;
+  background: transparent;
+}
+body:not(.is-mobile) :is(.litegral-tags, .workspace-leaf-content[data-type="litegral-notes"] > .litegral-notes)::-webkit-scrollbar-track {
+  background: transparent;
+}
+body:not(.is-mobile) :is(.litegral-tags, .workspace-leaf-content[data-type="litegral-notes"] > .litegral-notes)::-webkit-scrollbar-thumb {
+  min-height: 40px;
+  border: 2px solid transparent; /* slimmer than the part that can be grabbed */
+  border-radius: 8px;
+  background: var(--litegral-scrollbar) content-box;
+}
+body:not(.is-mobile) :is(.litegral-tags, .workspace-leaf-content[data-type="litegral-notes"] > .litegral-notes):is(:hover, :focus-within) {
+  --litegral-scrollbar: var(--scrollbar-thumb-bg);
+}
+body:not(.is-mobile) :is(.litegral-tags, .workspace-leaf-content[data-type="litegral-notes"] > .litegral-notes)::-webkit-scrollbar-thumb:is(:hover, :active) {
+  background-color: var(--text-faint);
 }
 :is(.litegral-tag, .litegral-list-row) {
   display: flex;
@@ -250,6 +285,16 @@ body:not(.is-mobile, .litegral-no-panes) .mod-primary-split .workspace-tabs.mod-
 /* Obsidian's own Tags panel is not needed next to these. It shows only if opened by command. */
 body:not(.is-mobile, .litegral-no-panes, .litegral-no-tag-list) .mod-primary-split .workspace-tab-header-container:has(> .litegral-tags) .workspace-tab-header[data-type="tag"]:not(.is-active) {
   display: none;
+}
+
+/* A dark sidebar next to a light page, see sidebar-colors.js. The tab bar has the sidebar's background. */
+body.litegral-sidebar-colors .mod-left-split,
+body.litegral-sidebar-colors:not(.litegral-no-separate-tabs) .mod-root .workspace-tab-header-container {
+  --text-normal: var(--nav-item-color-hover);
+  --text-muted: var(--nav-item-color);
+  --tab-text-color-active: var(--nav-item-color-hover);
+  --tab-text-color-focused-active: var(--nav-item-color-hover);
+  --tab-text-color-focused-active-current: var(--nav-item-color-hover);
 }
 
 /* Header of the list pane: the panel's name and the new-note button. */
@@ -413,17 +458,21 @@ body:not(.is-mobile, .litegral-no-panes) .mod-primary-split .workspace-tabs.mod-
 /* Tabs as a vertical list. */
 body:not(.is-mobile, .litegral-no-panes) .mod-primary-split .workspace-tabs.mod-top .workspace-tab-header-container-inner {
   flex: 1 1 100%;
-  flex-direction: column;
-  align-items: stretch; /* here and below, some themes size these for a horizontal bar */
+  flex-direction: column !important;
+  align-items: stretch !important; /* here and below, some themes size these for a horizontal bar */
   gap: 2px;
-  height: auto;
-  margin: 0;
-  padding: 0;
+  width: auto !important;
+  height: auto !important;
+  max-height: none;
+  margin: 0 !important;
+  padding: 0 !important;
   min-width: 0;
 }
 body:not(.is-mobile, .litegral-no-panes) .mod-primary-split .workspace-tabs.mod-top .workspace-tab-header {
   flex: 0 0 auto;
-  height: 28px;
+  height: 28px !important;
+  margin: 0;
+  padding: 0 !important;
   color: var(--text-muted);
 }
 body:not(.is-mobile, .litegral-no-panes) .mod-primary-split .workspace-tabs.mod-top .workspace-tab-header-inner {
@@ -431,7 +480,10 @@ body:not(.is-mobile, .litegral-no-panes) .mod-primary-split .workspace-tabs.mod-
   gap: var(--size-4-2);
   width: 100%;
   height: 100%;
-  padding: 0 6px;
+  padding: 0 6px !important;
+}
+body:not(.is-mobile, .litegral-no-panes) .mod-primary-split .workspace-tabs.mod-top .workspace-tab-header-inner::after {
+  content: none !important; /* some themes write the name here, which is there already */
 }
 body:not(.is-mobile, .litegral-no-panes) .mod-primary-split .workspace-tabs.mod-top .workspace-tab-header.is-active:not(:hover) {
   background-color: transparent;
@@ -655,8 +707,12 @@ body:is(.litegral-no-smart-lists, .litegral-no-panes) :is(.litegral-lists, .lite
 .workspace-leaf-content[data-type="litegral-notes"] > .litegral-notes {
   padding: var(--size-4-1) var(--size-4-2) var(--size-4-6);
 }
-/* No scrollbar, so the space is the same on both sides of the cards. */
-.workspace-leaf-content[data-type="litegral-notes"] > .litegral-notes::-webkit-scrollbar {
+/* The scrollbar takes the place of the space beside the cards, so it is the same on both sides. */
+body:not(.is-mobile) .workspace-leaf-content[data-type="litegral-notes"] > .litegral-notes {
+  padding-inline-end: 0 !important;
+  scrollbar-gutter: stable;
+}
+body.is-mobile .workspace-leaf-content[data-type="litegral-notes"] > .litegral-notes::-webkit-scrollbar {
   display: none;
 }
 /* Cards without images are all the same height: three text lines plus the date, even when the note is empty.
@@ -757,7 +813,7 @@ body:is(.litegral-no-smart-lists, .litegral-no-panes) :is(.litegral-lists, .lite
   min-width: 0;
   height: 56px;
   max-width: none;
-  margin: 0;
+  margin: 0 !important; /* some themes center every image */
   border-radius: var(--radius-s);
   background-color: var(--background-modifier-hover);
   object-fit: cover;
@@ -915,9 +971,16 @@ body:is(.litegral-no-smart-lists, .litegral-no-panes) :is(.litegral-lists, .lite
 .view-content.litegral-is-locked > :not(.litegral-lock) {
   display: none !important;
 }
+.view-content.litegral-is-locked { /* fills the page, also in themes that let it shrink */
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+}
 .litegral-lock {
   display: flex;
+  flex: 1 1 0;
   height: 100%;
+  min-height: 0;
   overflow: auto;
   padding: var(--size-4-8);
   background-color: var(--background-primary);
@@ -1272,6 +1335,10 @@ body.litegral-focus .litegral-toc:not(.is-open) {
   font-size: var(--font-ui-smaller);
   white-space: nowrap;
 }
+.litegral-slash-item.is-selected > :is(.litegral-slash-icon, .litegral-slash-hint) { /* some themes select with a strong color */
+  color: inherit;
+  opacity: 0.6;
+}
 .is-mobile .litegral-slash {
   width: auto;
 }
@@ -1398,6 +1465,9 @@ body.litegral-no-quiet-headings .cm-line.litegral-hint.is-title::after,
 body.litegral-media-open .status-bar {
   visibility: hidden;
 }
+body.litegral-media-open .mod-root {
+  isolation: isolate; /* some themes raise the current tab, which would show through */
+}
 body.litegral-media-at-end.is-hidden-frameless:not(.is-mobile) .titlebar-button-container.mod-right.mod-right {
   background: var(--background-primary);
 }
@@ -1481,9 +1551,10 @@ body.litegral-media-at-end.is-hidden-frameless:not(.is-mobile) .titlebar-button-
   flex: 1;
   min-width: 0;
   height: 28px;
-  border: none;
-  box-shadow: none;
-  background: none;
+  border: none !important; /* the box around it is the field, also in themes that style every input */
+  outline: none !important;
+  box-shadow: none !important;
+  background: none !important;
   font-size: var(--font-ui-small);
 }
 .litegral-media-scroll {

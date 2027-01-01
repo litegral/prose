@@ -38,6 +38,7 @@ Calm first: fewer things on screen, nothing that moves or asks for attention. Ne
 - A new feature gets a row in `src/settings/options.js`. Its body class, such as `litegral-no-focus-mode`, is there while it is off.
 - Undocumented parts of Obsidian may be missing in another version. Check that they exist, and do nothing if they do not.
 - Use Obsidian's CSS variables, so every theme works. Check light and dark.
+- The theme decides colors, fonts and shapes. Prose decides where things go: use `!important` for a position or size that a theme could break, and say why.
 - Saved keys and CSS classes start with `litegral`. Do not rename saved keys: people would lose their settings.
 - Comments say why, in plain words.
 
