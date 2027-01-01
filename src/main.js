@@ -15,6 +15,7 @@ import { Panes } from './layout/panes.js';
 import { Ribbon } from './layout/ribbon.js';
 import { SidebarColors } from './layout/sidebar-colors.js';
 import { SidebarHeader } from './layout/sidebar-header.js';
+import { StatusCorner } from './layout/status-corner.js';
 import { TopHover } from './layout/top-hover.js';
 import { Media } from './media/media.js';
 import { PhoneBar } from './mobile/phone-bar.js';
@@ -63,6 +64,7 @@ export default class ProsePlugin extends Plugin {
       ['media', this.media],
       ['templates', this.templates],
       ['compactTop', new HistoryButtons(this)],
+      ['quietStatus', new StatusCorner(this)],
       ['nearTop', new TopHover(this)],
       ['focusMode', new FocusMode(this)],
       ['outline', this.outline],

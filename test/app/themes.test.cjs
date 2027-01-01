@@ -6,7 +6,11 @@ const THEME = `
   body:is(.x, :not(.y)):not(.a):not(.b):not(.c) .mod-sidedock.mod-left-split .mod-top-left-space .workspace-tab-header-container-inner { margin: -40px 48px 0 0; padding: 0 8px; height: 100%; }
   body:is(.x, :not(.y)):not(.a):not(.b):not(.c) .mod-sidedock.mod-left-split .mod-top-left-space .workspace-tab-header { height: auto; padding: 8px 12px; }
   body:not(.a):not(.b) .mod-sidedock.mod-left-split .workspace-sidedock-vault-profile { position: absolute; inset: auto 0 0; }
-  body:not(.a):not(.b):not(.c):not(.d) .workspace .mod-sidedock.mod-left-split { margin: 8px; }`;
+  body:not(.a):not(.b):not(.c):not(.d) .workspace .mod-sidedock.mod-left-split { margin: 8px; }
+  body:not(.a):not(.b) .workspace .mod-sidedock .workspace-tab-header:active svg.svg-icon { scale: 0.75; opacity: 0.75; }
+  body:is(.x, :not(.y)):not(.a):not(.b):not(.c) .mod-sidedock.mod-left-split .workspace-tab-header:hover .workspace-tab-header-inner { background-color: transparent; }
+  body:not(.a):not(.b):not(.c):not(.d) .mod-sidedock.mod-left-split .workspace-sidedock-vault-profile:not(:hover) .workspace-drawer-vault-switcher:not(.has-active-menu) { opacity: 0; pointer-events: none; }
+  body:is(.x, :not(.y)):not(.a):not(.b):not(.c) .workspace-split.mod-root .workspace-tabs .workspace-tab-header .workspace-tab-header-inner { height: 20px; margin-bottom: 8px; }`;
 run('th', 60000, async ({ ev, vault, shot, c }) => {
   const ok = (n, v, x = '') => console.log(v ? 'ok  ' : 'FAIL', n, v ? '' : JSON.stringify(x));
   fs.writeFileSync(vault + 'Many.md', `# Many\n\n- [ ] task\n\n${Array.from({ length: 60 }, (_, i) => `#tag${i}`).join(' ')}\n`);
@@ -20,6 +24,18 @@ run('th', 60000, async ({ ev, vault, shot, c }) => {
   await shot('theme');
   ok('and with a theme that moves them', !(await lost()).length, await lost());
   ok('icons in one line', new Set(await lefts()).size === 1, await lefts());
+  const button = '.mod-left-split .mod-top .workspace-tab-header';
+  const at = await ev(`(()=>{const r=document.querySelector('${button}').getBoundingClientRect();return[r.x+60,r.y+12]})()`);
+  await c.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: at[0], y: at[1] });
+  await sleep(400);
+  ok('a button lights up under the cursor', await ev(`getComputedStyle(document.querySelector('${button} .workspace-tab-header-inner')).backgroundColor!=='rgba(0, 0, 0, 0)'`));
+  await c.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: at[0], y: at[1], button: 'left', clickCount: 1 });
+  await sleep(300);
+  ok('its icon keeps its size when pressed', await ev(`(()=>{const e=document.querySelector('${button}'),s=getComputedStyle(e.querySelector('.workspace-tab-header-inner-icon > svg'));return e.matches(':active')&&s.scale==='none'&&s.opacity==='1'})()`));
+  await c.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: at[0], y: at[1], button: 'left', clickCount: 1 });
+  await sleep(200);
+  ok('the vault has its name', await ev(`getComputedStyle(document.querySelector('.mod-left-split .workspace-drawer-vault-switcher')).opacity==='1'`));
+  ok('note tabs keep their height', await ev(`document.querySelector('.mod-root .workspace-tab-header.is-active .workspace-tab-header-inner').offsetHeight===28`));
   await ev(`(document.getElementById('fake-theme').remove(),1)`);
 
   // A dark sidebar next to a light page: the page's dark text cannot be read there.
@@ -33,6 +49,14 @@ run('th', 60000, async ({ ev, vault, shot, c }) => {
   ok('bright on a dark sidebar', (await color()) === 'rgb(255, 255, 255)', await color());
   await themed('.theme-light { --nav-item-color-active: #ffffff; }');
   ok('and back', (await color()) === light, await color());
+  // A page with a small gap around it has the word count inside; one that reaches the edge, in the window's corner.
+  const corner = () => ev(`(()=>{const r=document.querySelector('.status-bar').getBoundingClientRect();return[Math.round(innerWidth-r.right),Math.round(innerHeight-r.bottom)].join()})()`);
+  await themed('.workspace-split.mod-root .workspace-tab-container { margin: 0 8px 8px 0; }');
+  ok('the word count is inside a floating page', (await corner()) === '8,8', await corner());
+  await themed('.workspace-split.mod-root .workspace-tab-container { margin: 0 8px 40px 0; }');
+  ok('but not when there is a strip for it', (await corner()) === '0,0', await corner());
+  await themed('');
+  ok('and is in the corner otherwise', (await corner()) === '0,0', await corner());
   await themed('input[type="text"]:is(:hover, :focus, :not(.x)) { border: 2px solid red; background: red; } body.theme-light .workspace-split.mod-root .workspace-tab-header.is-active { z-index: 30; }');
   await ev(`(document.querySelector('.litegral-media-button').click(),1)`);
   await sleep(500);

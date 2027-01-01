@@ -488,6 +488,18 @@ body:not(.is-mobile, .litegral-no-panes) .mod-primary-split .workspace-tabs.mod-
 body:not(.is-mobile, .litegral-no-panes) .mod-primary-split .workspace-tabs.mod-top .workspace-tab-header.is-active:not(:hover) {
   background-color: transparent;
 }
+/* A press feels the same as on the tags below. Some themes shrink or animate only these buttons. */
+body:not(.is-mobile, .litegral-no-panes) .mod-primary-split .workspace-tabs.mod-top .workspace-tab-header,
+body:not(.is-mobile, .litegral-no-panes) .mod-primary-split .workspace-tabs.mod-top .workspace-tab-header-inner-icon > svg {
+  animation: none !important;
+  scale: none !important;
+  opacity: 1 !important;
+}
+/* The same highlight as the tags below. Some themes have none here. */
+body:not(.is-mobile, .litegral-no-panes) .mod-primary-split .workspace-tabs.mod-top .workspace-tab-header:hover .workspace-tab-header-inner {
+  border-radius: var(--radius-s);
+  background-color: var(--background-modifier-hover) !important;
+}
 body:not(.is-mobile, .litegral-no-panes) .mod-primary-split .workspace-tabs.mod-top .workspace-tab-header.is-active .workspace-tab-header-inner-title {
   color: var(--text-normal);
 }
@@ -533,9 +545,12 @@ body:not(.is-mobile, .litegral-no-separate-tabs) .workspace-split.mod-root .work
   padding-block: 0;
 }
 body:not(.is-mobile, .litegral-no-separate-tabs) .workspace-split.mod-root .workspace-tabs:not(.mod-stacked) > .workspace-tab-header-container .workspace-tab-header {
+  height: 100% !important;
   padding: 0 2px;
 }
 body:not(.is-mobile, .litegral-no-separate-tabs) .workspace-split.mod-root .workspace-tabs:not(.mod-stacked) > .workspace-tab-header-container .workspace-tab-header-inner {
+  height: 100% !important; /* some themes keep room for a tab that joins the page */
+  margin: 0 !important;
   border-radius: var(--tab-radius);
   padding-inline-start: var(--size-4-2);
 }
@@ -612,6 +627,11 @@ body:not(.is-mobile, .litegral-no-quiet-vault) .workspace-split.mod-primary-spli
 body:not(.is-mobile, .litegral-no-quiet-vault) .workspace-split.mod-primary-split .workspace-sidedock-vault-profile :is(.workspace-drawer-vault-switcher-icon, .clickable-icon:has(> .help)) {
   display: none;
 }
+/* Some themes show the vault's name only while the cursor is on it. */
+body:not(.is-mobile, .litegral-no-panes) .workspace-split.mod-primary-split .workspace-sidedock-vault-profile .workspace-drawer-vault-switcher {
+  opacity: 1 !important;
+  pointer-events: auto !important;
+}
 /* No boxes: what the cursor is on only gets brighter. */
 body:not(.is-mobile, .litegral-no-quiet-vault) .workspace-split.mod-primary-split .workspace-sidedock-vault-profile :is(.workspace-drawer-vault-switcher, .clickable-icon),
 body:not(.is-mobile, .litegral-no-quiet-vault) .workspace-split.mod-primary-split .workspace-sidedock-vault-profile :is(.workspace-drawer-vault-switcher, .clickable-icon):is(:hover, :active, .has-active-menu, .is-active) {
@@ -648,6 +668,12 @@ body:not(.is-mobile, .litegral-no-quiet-status) .horizontal-main-container:has(>
 }
 body:not(.is-mobile, .litegral-no-quiet-status) .status-bar:hover {
   --status-bar-text-color: var(--text-muted);
+}
+/* A page that does not reach the window's edge, see status-corner.js. */
+body.litegral-page-floats .status-bar {
+  inset: auto var(--litegral-page-right) var(--litegral-page-bottom) auto !important;
+  border-end-end-radius: var(--litegral-page-corner) !important;
+  background-color: var(--background-primary) !important; /* text scrolls behind it now */
 }
 /* The word count stays in the corner and the rest opens to its left. */
 body:not(.is-mobile, .litegral-no-quiet-status) .status-bar > .plugin-word-count {
