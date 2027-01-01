@@ -57,6 +57,8 @@ export class TitleSync extends Component {
     const title = titleIn(doc);
     if (title && isNamedAfter(file.basename, title.title)) return true;
     if (hasHeading) return !hasProperties || UNTITLED.test(file.basename) || this.following.has(file);
+    // Cleared: its old name is about to go too, and showing it would look like a heading that cannot be deleted.
+    if (this.pending?.file === file && this.pending.title === null) return true;
     if (this.following.has(file)) return !!title;
     return UNTITLED.test(file.basename) && !hasProperties;
   }

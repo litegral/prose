@@ -8,7 +8,7 @@ export const OPTIONS = {
     ['phoneBar', 'Simple keyboard bar', 'Show headings, to-dos, lists, photos and tags above the keyboard. If you chose your own buttons in Obsidian, those stay.'],
   ],
   Writing: [
-    ['focusMode', 'Focus mode', 'With the sidebars closed, everything but your note fades while you type. Move the mouse to bring it back.'],
+    ['focusMode', 'Focus mode', 'With the sidebars closed, everything but your note fades while you type. Move the mouse to bring it back. The command Focus mode closes the sidebars for you, and you can give it a shortcut under Hotkeys.'],
     ['restingNotes', 'Open notes without a cursor', 'Notes open ready to read. Click or press Enter to write. New notes still open ready to type.'],
     ['writingHints', 'Writing hints', 'A faint line invites you to write in a new note, and on an empty line when you pause.'],
     ['hintsAlways', 'Always show the hint', 'Show it on every empty line at once, without waiting for a pause.', 'writingHints'],

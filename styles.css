@@ -109,11 +109,17 @@ body:not(.is-mobile) .litegral-tags {
   margin-inline-end: calc(-1 * var(--size-4-2));
   scrollbar-gutter: stable;
 }
-/* Slim scrollbars for the tags and the notes. They show while the cursor is on the list. */
+/* Slim scrollbars for the tags and the notes. They fade in while the cursor is on the list. */
+@property --litegral-scrollbar { /* as a color, so it can fade */
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
 body:not(.is-mobile) :is(.litegral-tags, .workspace-leaf-content[data-type="litegral-notes"] > .litegral-notes) {
   --litegral-scrollbar: transparent; /* changed on the list itself, or the scrollbar would not be redrawn */
   scrollbar-width: auto; /* a theme that sets these would switch off the rules below */
   scrollbar-color: auto;
+  transition: --litegral-scrollbar 200ms ease-out 100ms;
 }
 body:not(.is-mobile) :is(.litegral-tags, .workspace-leaf-content[data-type="litegral-notes"] > .litegral-notes)::-webkit-scrollbar {
   display: block;
@@ -129,11 +135,17 @@ body:not(.is-mobile) :is(.litegral-tags, .workspace-leaf-content[data-type="lite
   border-radius: 8px;
   background: var(--litegral-scrollbar) content-box;
 }
-body:not(.is-mobile) :is(.litegral-tags, .workspace-leaf-content[data-type="litegral-notes"] > .litegral-notes):is(:hover, :focus-within) {
+body:not(.is-mobile) :is(.litegral-tags, .workspace-leaf-content[data-type="litegral-notes"] > .litegral-notes):is(:hover, :active, :has(:focus-visible)) {
   --litegral-scrollbar: var(--scrollbar-thumb-bg);
+  transition: --litegral-scrollbar 120ms ease-out;
 }
-body:not(.is-mobile) :is(.litegral-tags, .workspace-leaf-content[data-type="litegral-notes"] > .litegral-notes)::-webkit-scrollbar-thumb:is(:hover, :active) {
+body:not(.is-mobile) :is(.litegral-tags, .workspace-leaf-content[data-type="litegral-notes"] > .litegral-notes)::-webkit-scrollbar-thumb:active {
   background-color: var(--text-faint);
+}
+@media (prefers-reduced-motion: reduce) {
+  body:not(.is-mobile) :is(.litegral-tags, .workspace-leaf-content[data-type="litegral-notes"] > .litegral-notes):is(*, :hover) {
+    transition: none;
+  }
 }
 :is(.litegral-tag, .litegral-list-row) {
   display: flex;
@@ -789,7 +801,38 @@ body.is-mobile .workspace-leaf-content[data-type="litegral-notes"] > .litegral-n
 .litegral-note-card:is(:hover, .is-active) + .litegral-note-card::before {
   opacity: 0;
 }
-.litegral-note-card:focus-visible {
+/* Selected notes. Neighbors join into one block, which keeps the hairlines between them. */
+.litegral-note-card.is-selected:is(*, :hover, :active, .is-active) {
+  --selected: var(--nav-item-background-selected, color-mix(in srgb, var(--interactive-accent) 15%, transparent));
+  --selected-text: var(--nav-item-color-selected, var(--text-normal));
+  background-color: var(--selected);
+}
+.litegral-note-card.is-selected:is(*, .is-active) > .litegral-note-title {
+  color: var(--selected-text);
+}
+.litegral-note-card.is-selected > :is(.litegral-note-body, .litegral-note-date) {
+  color: color-mix(in srgb, var(--selected-text) 70%, transparent);
+}
+.litegral-note-card.is-selected::before,
+.litegral-note-card.is-selected + .litegral-note-card::before {
+  opacity: 0;
+}
+.litegral-note-card.is-selected:has(+ .is-selected) {
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+}
+.litegral-note-card.is-selected + .litegral-note-card.is-selected {
+  border-start-start-radius: 0;
+  border-start-end-radius: 0;
+}
+.litegral-note-card.is-selected + .litegral-note-card.is-selected:is(*, :hover, .is-active)::before {
+  top: -5px;
+  inset-inline: 0;
+  height: 5px;
+  background: linear-gradient(color-mix(in srgb, var(--selected-text) 14%, transparent) 0 0) center / calc(100% - 2 * var(--card-padding)) 1px no-repeat, var(--selected);
+  opacity: 1;
+}
+.litegral-notes:not(.is-by-mouse) .litegral-note-card:focus-visible {
   outline: 2px solid var(--background-modifier-border-focus);
   outline-offset: -2px;
 }
@@ -1127,6 +1170,20 @@ body.is-mobile .workspace-leaf-content[data-type="litegral-notes"] > .litegral-n
   margin-top: var(--size-4-2);
   font-size: var(--font-ui-small);
 }
+.litegral-lock-box button.mod-warning:is(*, :hover) {
+  background-color: var(--background-modifier-error);
+  color: var(--text-on-accent);
+}
+.litegral-lock-box button.mod-warning:hover {
+  background-color: var(--background-modifier-error-hover);
+}
+.litegral-delete-check {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: var(--size-4-2);
+  font-size: var(--font-ui-small);
+}
 .litegral-lock-note {
   margin: var(--size-4-2) 0;
   color: var(--text-muted);
@@ -1238,6 +1295,11 @@ body:not(.is-mobile, .litegral-no-panes) .mod-primary-split .workspace-tabs.mod-
 }
 .litegral-base-hides {
   margin-inline-start: var(--size-4-2);
+}
+.litegral-note-pin {
+  --icon-size: 12px;
+  float: inline-end;
+  margin: 2px 0 0;
 }
 
 /* Headings beside the note: a bar for each, within the note's margin so they never cover text. The list opens over them. */
@@ -1397,6 +1459,11 @@ body.litegral-no-quiet-headings .cm-line.litegral-hint.is-title::after,
 }
 .cm-line.litegral-hint.is-late::before {
   animation-delay: 1200ms;
+}
+/* Bold or italic is on before anything is typed: Obsidian draws its ** here, though the line is still empty. */
+.cm-line.litegral-hint:has(.cm-pending-formatting)::before,
+.cm-line.litegral-hint.is-title:has(.cm-pending-formatting)::after {
+  display: none;
 }
 @keyframes litegral-hint {
   from { opacity: 0; }

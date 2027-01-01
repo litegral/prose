@@ -69,10 +69,15 @@ run('th', 60000, async ({ ev, vault, shot, c }) => {
   const bar = () => ev(`(()=>{const e=document.querySelector('.litegral-tags');return[e.scrollHeight>e.clientHeight,e.offsetWidth-e.clientWidth,getComputedStyle(e).getPropertyValue('--litegral-scrollbar')]})()`);
   const move = async (x, y) => { await c.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y }); await sleep(300); };
   await move(900, 400);
+  await sleep(500); // it fades
   const away = await bar();
-  ok('hidden while the cursor is elsewhere', away[0] && away[1] === 8 && away[2] === 'transparent', away);
+  ok('hidden while the cursor is elsewhere', away[0] && away[1] === 8 && away[2] === 'rgba(0, 0, 0, 0)', away);
+  await ev(`(window.FADES=[],document.querySelector('.litegral-tags').addEventListener('transitionend',(e)=>FADES.push([e.propertyName,e.elapsedTime])),1)`);
   await move(80, 400);
-  ok('shown on the list', (await bar())[2] !== 'transparent', await bar());
+  await sleep(300);
+  ok('shown on the list', (await bar())[2] !== 'rgba(0, 0, 0, 0)', await bar());
+  const fades = await ev('FADES');
+  ok('with a short fade', fades.some(([name, time]) => name === '--litegral-scrollbar' && time > 0 && time < 0.2), fades);
   await shot('scrollbar');
   ok('rows as wide as the buttons', await ev(`document.querySelector('.litegral-tag').offsetWidth===document.querySelector('.mod-left-split .mod-top .workspace-tab-header').offsetWidth`));
   const [x, y] = await ev(`(()=>{const r=document.querySelector('.litegral-tags').getBoundingClientRect();return[r.right-4,r.top+20]})()`);

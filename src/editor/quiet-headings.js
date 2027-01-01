@@ -96,14 +96,20 @@ export class QuietHeadings extends Component {
     });
   }
 
-  // The cursor, or a selection within the heading, never starts inside the hidden part.
+  // The cursor, or a selection within the heading, never starts inside the hidden part. A selection that goes on
+  // past the heading, or of the whole note, has the hidden part too, so deleting it leaves no empty heading.
   keepOutside(tr) {
     if (!tr.selection || tr.docChanged || tr.selection.ranges.length > 1) return tr;
     const { from, to, empty, anchor, head } = tr.selection.main;
-    if (to > tr.startState.doc.length) return tr;
+    const { doc } = tr.startState;
+    if (to > doc.length) return tr;
     const mark = headingMark(tr.startState, from);
-    if (!mark || from >= mark.to || !(empty || (to > mark.to && to <= mark.end))) return tr;
-    return [tr, { selection: { anchor: Math.max(anchor, mark.to), head: Math.max(head, mark.to) } }];
+    if (!mark || from > mark.to) return tr;
+    const isAll = anchor === mark.from && head === doc.length && head > mark.to && !tr.isUserEvent('select.pointer')
+      && /^(?:---[ \t]*\n(?:[^]*?\n)?---[ \t]*\n)?\s*$/.test(doc.sliceString(0, mark.from));
+    const start = !empty && (to > mark.end || isAll) ? mark.from : mark.to;
+    if (from === start || (!empty && to <= mark.to)) return tr;
+    return [tr, { selection: { anchor: anchor === from ? start : anchor, head: head === from ? start : head } }];
   }
 
   // The heading whose text starts at the cursor.

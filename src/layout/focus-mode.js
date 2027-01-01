@@ -1,4 +1,4 @@
-import { Component } from 'obsidian';
+import { Component, MarkdownView } from 'obsidian';
 import { EditorView } from '@codemirror/view';
 
 const FOCUS = 'litegral-focus'; // body class
@@ -6,6 +6,7 @@ const FOCUS_MOUSE_SLACK = 4; // px, so a nudged desk does not end it
 
 // Feature: with both sidebars closed, typing in a note fades out everything around it; moving the mouse brings
 // it back. Nothing changes its size, so the text never moves. With a sidebar open, the window stays as it is.
+// The command closes the sidebars and starts it at once. Used again, it opens the ones it closed.
 export class FocusMode extends Component {
   constructor(plugin) {
     super();
@@ -15,6 +16,7 @@ export class FocusMode extends Component {
     this.moved = 0;
     this.start = null;
     this.timer = null;
+    this.closed = []; // the sidebars the command closed
   }
 
   onload() {
@@ -39,6 +41,32 @@ export class FocusMode extends Component {
       this.registerEvent(this.workspace.on(name, () => { if (!this.isAlone()) this.exit(); }));
     }
     this.register(() => this.exit());
+    const command = this.plugin.addCommand({
+      id: 'focus-mode',
+      name: 'Focus mode',
+      checkCallback: (checking) => {
+        const view = this.workspace.getActiveViewOfType(MarkdownView) ?? this.workspace.getMostRecentLeaf()?.view;
+        if (!(view instanceof MarkdownView)) return false;
+        if (!checking) this.toggle(view);
+        return true;
+      },
+    });
+    this.register(() => this.plugin.removeCommand?.(command.id.replace(`${this.plugin.manifest.id}:`, '')));
+  }
+
+  toggle(view) {
+    const closed = this.closed.filter((split) => split.collapsed); // the user may have opened one since
+    this.closed = [];
+    if (this.isAlone() && (this.on || closed.length)) {
+      this.exit();
+      for (const split of closed) split.expand();
+      return;
+    }
+    const { leftSplit, rightSplit } = this.workspace;
+    this.closed = [leftSplit, rightSplit].filter((split) => split && !split.collapsed);
+    if (!view.containerEl.contains(document.activeElement)) this.workspace.setActiveLeaf(view.leaf, { focus: true });
+    for (const split of this.closed) split.collapse();
+    this.enter();
   }
 
   isAlone() {

@@ -6,7 +6,7 @@ import { QuietHeadings } from './editor/quiet-headings.js';
 import { RestingNotes } from './editor/resting-notes.js';
 import { SlashMenu } from './editor/slash-menu.js';
 import { WritingHints } from './editor/writing-hints.js';
-import { LIST_HEADING, NOTE_ORDER } from './events.js';
+import { LIST_HEADING, NOTE_ORDER, PINS } from './events.js';
 import { BlankNotes } from './features/blank-notes.js';
 import { TitleSync } from './features/title-sync.js';
 import { FocusMode } from './layout/focus-mode.js';
@@ -22,6 +22,7 @@ import { PhoneBar } from './mobile/phone-bar.js';
 import { PhoneLayout } from './mobile/phone-layout.js';
 import { NOTE_ORDERS } from './note-list/note-orders.js';
 import { NOTES_VIEW, NotesPanel } from './note-list/notes-view.js';
+import { Pins } from './note-list/pins.js';
 import { PrivateNotes } from './private-notes/private-notes.js';
 import { OFF_AT_FIRST, OPTION_LIST, isUsable, optionClass } from './settings/options.js';
 import { createSettingTab } from './settings/settings-tab.js';
@@ -43,6 +44,7 @@ export default class ProsePlugin extends Plugin {
     this.bases = new Bases(this);
     this.tagIcons = new TagIcons(this);
     this.notesPanel = new NotesPanel(this);
+    this.pins = new Pins(this, data?.pinned);
     this.privateNotes = new PrivateNotes(this);
     this.outline = new Outline(this);
     this.restingNotes = new RestingNotes(this);
@@ -56,6 +58,7 @@ export default class ProsePlugin extends Plugin {
       ['tagIcons', this.tagIcons],
       [null, this.tagList], // always: the icons need to know the tags. The option only hides it.
       ['smartLists', this.bases],
+      [null, this.pins],
       [null, this.notesPanel],
       [null, new SidebarColors(this)],
       ['panes', new Panes(this)],
@@ -107,6 +110,12 @@ export default class ProsePlugin extends Plugin {
       setIcon(row, 'lock');
       row.createSpan({ text: 'Locked note' });
     });
+  }
+
+  // Sync changed the saved settings. Pins show at once; the rest waits for the next start, as before.
+  async onExternalSettingsChange() {
+    this.pins.read((await this.loadData())?.pinned);
+    this.app.workspace.trigger(PINS);
   }
 
   isOn(key) {

@@ -44,6 +44,8 @@ Each feature can be turned off in the settings.
 - Shows a preview, tags, images and the date of each note.
 - Includes canvases.
 - Sort by newest, recently edited or title.
+- Pin notes to the top.
+- Select several notes with Shift or Alt and click, then move, pin or delete them together.
 
 ### Templates
 
@@ -77,7 +79,7 @@ Each feature can be turned off in the settings.
 - **To-do and Private:** see every note with unfinished tasks, or all your private notes, right under Notes.
 - **Slash menu:** type `/` to insert headings, lists, tables and more. Shortcuts work too, like `/2` for a second-level heading.
 - **Table of contents:** hover over the bars at the right edge to see the headings.
-- **Focus mode:** hides everything but the note while you type with the sidebars closed.
+- **Focus mode:** hides everything but the note while you type with the sidebars closed. The command **Focus mode** closes the sidebars for you, and you can give it a shortcut.
 - **Blank notes:** new notes left empty are removed.
 
 ## Install

@@ -61,5 +61,16 @@ run('wh', 80000, async ({ ev, P, V, c, vault, shot }) => {
   await ev(`${P}.setOption('slashMenu',false)`); await open('Blank', '');
   await sleep(300); await is('no / without the menu', 'Start writing');
   await ev(`${P}.setOption('slashMenu',true)`);
+  // Bold is on, with nothing typed yet. Obsidian shows its ** without adding them to the note.
+  const pressed = async (k, n) => { for (const type of ['rawKeyDown', 'keyUp']) await c.send('Input.dispatchKeyEvent', { type, key: k, code: 'Key' + k.toUpperCase(), windowsVirtualKeyCode: n, modifiers: 2 }); await sleep(300); };
+  const over = () => ev(`(()=>{const e=${V}.contentEl.querySelector('.litegral-hint');return [!!${V}.contentEl.querySelector('.cm-pending-formatting'),!!e&&['::before','::after'].some(p=>{const s=getComputedStyle(e,p);return s.content!=='none'&&s.display!=='none'})].join()})()`);
+  for (const [name, text, line, ch] of [['Bold title', '# ', 0, 2], ['Bold line', '# Bold line\n\n', 2, 0]]) {
+    await open(name, text); await at(line, ch); await sleep(400);
+    ok(name + ': the hint is there', (await over()) === 'false,true', await over());
+    for (const [k, n] of [['b', 66], ['i', 73]]) {
+      await pressed(k, n); ok(`${name}: gone with ctrl+${k}`, (await over()) === 'true,false', await over());
+      await pressed(k, n); await sleep(200); ok(`${name}: back when it is off again`, (await over()) === 'false,true', await over());
+    }
+  }
   await ev(`${P}.setOption('writingHints',false)`); await sleep(300); await is('off', null);
 });

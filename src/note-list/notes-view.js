@@ -1,5 +1,5 @@
 import { Component, ItemView, Keymap, Menu, Platform, debounce, moment, setIcon } from 'obsidian';
-import { BASES, BLANK_NOTES, DRAFT_NAME, NOTE_ORDER, PRIVATE_KEYS, TAG_FILTER } from '../events.js';
+import { BASES, BLANK_NOTES, DRAFT_NAME, NOTE_ORDER, PINS, PRIVATE_KEYS, TAG_FILTER } from '../events.js';
 import { ListHeading } from '../mobile/list-heading.js';
 import { NAME_LENGTH, findTitle, isNamedAfter, templateCheck, toFilename } from '../notes.js';
 import { isLockedText } from '../private-notes/encryption.js';
@@ -7,6 +7,7 @@ import { noteTags } from '../tags/note-tags.js';
 import { BASE_LIST } from '../tags/tag-list.js';
 import { NOTE_ORDERS } from './note-orders.js';
 import { CARD_TAG, OTHER_FILES, addCensoredText, createdTime, noteImages, toPreview } from './preview.js';
+import { NoteSelection } from './selection.js';
 
 const PANEL_ADDED_KEY = 'prose-by-litegral-notes-panel'; // on this device
 export const NOTES_VIEW = 'litegral-notes';
@@ -21,9 +22,12 @@ class NotesView extends ItemView {
     this.plugin = plugin;
     this.navigation = false;
     this.cards = new Map(); // TFile -> card
+    this.files = []; // everything in the list, also what has no card yet
     this.limit = NOTES_BATCH;
     this.draft = null; // { file, name } while an H1 is being typed
     this.frame = null;
+    this.typed = new Map(); // TFile -> editor, until the next frame
+    this.typedFrame = null;
   }
 
   getViewType() { return NOTES_VIEW; }
@@ -43,6 +47,8 @@ class NotesView extends ItemView {
     this.listEl = this.contentEl.createDiv('litegral-notes-list');
     this.emptyEl = this.contentEl.createDiv({ cls: 'litegral-notes-empty', text: 'No notes yet' });
 
+    this.selection = this.addChild(new NoteSelection(this));
+
     const { vault, metadataCache, workspace } = this.app;
     // Changes to the list itself show on the next frame; edits inside notes can wait a moment.
     for (const name of ['create', 'delete', 'rename']) {
@@ -51,6 +57,7 @@ class NotesView extends ItemView {
     this.registerEvent(workspace.on(BLANK_NOTES, () => this.refreshSoon()));
     this.queueRefresh = debounce(() => this.refresh(), 150);
     this.registerEvent(vault.on('modify', () => this.queueRefresh()));
+    this.registerEvent(workspace.on('editor-change', (editor, { file }) => this.showTyping(file, editor)));
     this.registerEvent(workspace.on(DRAFT_NAME, (file, name) => this.setDraft(file, name)));
     // "resolved" covers startup, when links can be looked up only after the cards first appear.
     for (const name of ['changed', 'resolved']) {
@@ -59,10 +66,11 @@ class NotesView extends ItemView {
     this.registerEvent(workspace.on(PRIVATE_KEYS, () => {
       for (const [file, card] of this.cards) if (this.plugin.privateNotes.files.has(file)) this.loadBody(card, file);
     }));
-    this.registerEvent(workspace.on(BASES, () => this.refreshSoon()));
+    for (const name of [BASES, PINS]) this.registerEvent(workspace.on(name, () => this.refreshSoon()));
     for (const name of [TAG_FILTER, NOTE_ORDER]) {
       this.registerEvent(workspace.on(name, () => {
         this.limit = NOTES_BATCH;
+        this.selection.clear();
         this.contentEl.scrollTop = 0;
         this.refresh();
       }));
@@ -88,6 +96,8 @@ class NotesView extends ItemView {
   async onClose() {
     this.queueRefresh.cancel();
     window.cancelAnimationFrame(this.frame);
+    window.cancelAnimationFrame(this.typedFrame);
+    this.typed.clear();
     this.cards.clear();
   }
 
@@ -96,6 +106,17 @@ class NotesView extends ItemView {
     this.frame ??= window.requestAnimationFrame(() => {
       this.frame = null;
       this.refresh();
+    });
+  }
+
+  // The card follows the text as it is typed, before the note is saved. Once per frame is enough.
+  showTyping(file, editor) {
+    if (!this.cards.has(file)) return;
+    this.typed.set(file, editor);
+    this.typedFrame ??= window.requestAnimationFrame(() => {
+      this.typedFrame = null;
+      for (const [changed, source] of this.typed) this.drawTyped(changed, source.getValue());
+      this.typed.clear();
     });
   }
 
@@ -140,7 +161,7 @@ class NotesView extends ItemView {
   }
 
   refresh() {
-    const { noteOrder, blankNotes, tagList, bases } = this.plugin;
+    const { noteOrder, blankNotes, tagList, bases, pins } = this.plugin;
     const active = this.app.workspace.getActiveFile();
     const byName = (a, b) => NAME_ORDER.compare(a.file.basename, b.file.basename);
     const isTemplate = templateCheck(this.app);
@@ -155,11 +176,15 @@ class NotesView extends ItemView {
         file,
         time: noteOrder === 'edited' ? file.stat.mtime : createdTime(this.app, file), // also the date on the card
         isNew: blankNotes.notes.has(file), // on top until it has a name
+        isPinned: pins.has(file),
       }))
       .sort((a, b) => b.isNew - a.isNew
+        || b.isPinned - a.isPinned
         || (noteOrder === 'title' ? byName(a, b) : b.time - a.time)
         || b.file.stat.mtime - a.file.stat.mtime // Windows can give quick successive notes the same creation time
         || a.file.path.localeCompare(b.file.path));
+    this.files = files.map(({ file }) => file);
+    this.selection.prune(new Set(this.files));
     this.total = files.length;
     this.emptyEl.toggle(files.length === 0);
     this.emptyEl.setText(tagList.emptyText());
@@ -179,8 +204,21 @@ class NotesView extends ItemView {
       const current = this.listEl.children[i];
       if (current !== card.el) this.listEl.insertBefore(card.el, current ?? null);
     });
+    this.selection.draw();
     this.markActive();
     this.fitCards();
+  }
+
+  // Also for a note further down, which has no card yet.
+  focusCard(file) {
+    const index = this.files.indexOf(file);
+    if (index >= this.limit) {
+      this.limit = index + NOTES_BATCH;
+      this.refresh();
+    }
+    const el = this.cards.get(file)?.el;
+    el?.focus({ preventScroll: true });
+    el?.scrollIntoView({ block: 'nearest' });
   }
 
   fill() {
@@ -214,11 +252,14 @@ class NotesView extends ItemView {
       setIcon(footerEl.createSpan('litegral-note-type'), other.icon);
       footerEl.createSpan({ text: other.label });
     }
+    card.pinEl = footerEl.createSpan({ cls: 'litegral-note-pin', attr: { 'aria-label': 'Pinned' } });
+    setIcon(card.pinEl, 'pin');
     if (file.extension === 'base') {
       card.hidesEl = footerEl.createSpan({ cls: 'litegral-note-type litegral-base-hides', attr: { 'aria-label': 'Its notes are not in the note list' } });
       setIcon(card.hidesEl, 'eye-off');
     }
     const open = (evt) => {
+      if (evt.type === 'click' && this.selection.onClick(evt, file)) return;
       this.markActive(file); // at once, so the highlight does not dip while the note loads
       // On a phone the list is in front of the note, and moves away once that is there.
       if (Platform.isPhone && this.plugin.phone.isHome()) this.plugin.phone.open(file);
@@ -239,6 +280,7 @@ class NotesView extends ItemView {
     el.addEventListener('contextmenu', (evt) => {
       evt.preventDefault();
       isHeld = Platform.isMobile;
+      if (this.selection.showMenu(evt, file)) return;
       const menu = new Menu();
       this.app.workspace.trigger('file-menu', menu, file, 'file-explorer-context-menu', null);
       // A note is renamed by its title. These have none, and Obsidian adds this only in its own file list.
@@ -256,6 +298,7 @@ class NotesView extends ItemView {
     const title = this.titleOf(file);
     if (card.titleEl.textContent !== title) card.titleEl.setText(title); // refresh() measures them all at once
     if (card.dateEl.textContent !== date) card.dateEl.setText(date);
+    card.pinEl.toggle(this.plugin.pins.has(file));
     card.hidesEl?.toggle(this.plugin.bases.isHiding(file));
     this.updateImages(card, file);
     if (card.mtime === file.stat.mtime && card.name === file.basename) {
@@ -294,6 +337,8 @@ class NotesView extends ItemView {
       const raw = await this.app.vault.cachedRead(file);
       // Skip if the note changed again meanwhile; the newer read will fill it in.
       if (card.mtime !== mtime) return;
+      const unsaved = this.unsavedText(file); // typing went on while the file was saved and read
+      if (unsaved !== null) return this.drawTyped(file, unsaved);
       const other = OTHER_FILES[file.extension];
       if (other) return this.drawBody(card, file, other.text(raw));
       if (!isLockedText(raw)) return this.fillCard(card, file, raw);
@@ -311,6 +356,18 @@ class NotesView extends ItemView {
     } catch {
       if (card.mtime === mtime) card.mtime = null; // try again on the next refresh
     }
+  }
+
+  drawTyped(file, text) {
+    const card = this.cards.get(file);
+    const { files, keys } = this.plugin.privateNotes;
+    if (card && (!files.has(file) || keys.size)) this.fillCard(card, file, text);
+  }
+
+  // What an editor has that the file does not have yet, or null.
+  unsavedText(file) {
+    const leaf = this.app.workspace.getLeavesOfType('markdown').find(({ view }) => view.file === file && view.dirty && view.editor);
+    return leaf ? leaf.view.editor.getValue() : null;
   }
 
   // The preview, with each tag as a small label with its icon. Drawn again only if something changed.
