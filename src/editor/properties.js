@@ -1,4 +1,4 @@
-import { Component, MarkdownView, Platform, setIcon } from 'obsidian';
+import { Component, MarkdownView, Notice, Platform, setIcon } from 'obsidian';
 import { PRIVATE_KEYS } from '../events.js';
 
 const HIDDEN = 'litegral-quiet-properties'; // body class
@@ -118,6 +118,7 @@ export class Properties extends Component {
     const isOpen = this.opened?.view === view;
     if (isOpen && !this.isUsable(view)) this.close();
     button.toggle(isOpen || this.canShow(view));
+    if (this.opened?.view === view) this.opened.removeAll?.toggle(!!view.metadataEditor.properties?.length);
   }
 
   toggle(view) {
@@ -134,6 +135,7 @@ export class Properties extends Component {
     const panel = createDiv({ cls: 'litegral-properties', attr: { role: 'dialog', tabindex: '-1' } });
     contentEl.append(panel);
     panel.append(containerEl);
+    const removeAll = this.addRemoveAll(view, panel);
     const onLeave = (evt) => { if (!evt.target.closest?.(PART_OF_IT)) this.close(); };
     const onKey = (evt) => {
       if (evt.key !== 'Escape' || evt.isComposing || evt.defaultPrevented || doc.querySelector('.menu, .suggestion-container, .modal-container')) return;
@@ -147,6 +149,7 @@ export class Properties extends Component {
     this.opened = {
       view,
       panel,
+      removeAll,
       file: view.file,
       stop: () => {
         doc.removeEventListener('mousedown', onLeave, true);
@@ -158,6 +161,42 @@ export class Properties extends Component {
     button.setAttr('aria-expanded', 'true');
     button.show();
     panel.focus({ preventScroll: true });
+  }
+
+  // Obsidian removes them one by one, from the menu of each.
+  addRemoveAll(view, panel) {
+    const editor = view.metadataEditor;
+    if (!['removeProperties', 'serialize', 'synchronize'].every((name) => typeof editor[name] === 'function') || !Array.isArray(editor.rendered)
+      || typeof editor.owner?.saveFrontmatter !== 'function') return null;
+    const el = panel.createDiv({ cls: 'text-icon-button litegral-properties-remove', attr: { role: 'button', tabindex: '0' } });
+    setIcon(el.createSpan('text-button-icon'), 'trash-2');
+    el.createSpan({ cls: 'text-button-label', text: 'Remove all' });
+    const remove = () => {
+      const { file } = view;
+      panel.ownerDocument.activeElement?.blur?.(); // saves what was being typed, so Undo has it too
+      const before = editor.serialize();
+      editor.removeProperties([...editor.rendered], false);
+      this.close(true);
+      const notice = new Notice('', 8000);
+      notice.messageEl.createSpan({ text: 'Properties removed' });
+      notice.messageEl.createEl('button', { cls: 'litegral-notice-undo', text: 'Undo' }).addEventListener('click', () => {
+        // Another note is open there now, it was locked, or it has got new ones.
+        if (view.file !== file || !view.containerEl.isConnected || !this.isUsable(view) || editor.properties?.length) {
+          new Notice('Open the note and press undo there');
+          return;
+        }
+        editor.synchronize(before);
+        editor.owner.saveFrontmatter(before);
+      });
+    };
+    el.addEventListener('click', remove);
+    el.addEventListener('keydown', (evt) => {
+      if (evt.key !== 'Enter' && evt.key !== ' ') return;
+      evt.preventDefault();
+      remove();
+    });
+    el.toggle(!!editor.properties?.length);
+    return el;
   }
 
   close(giveFocusBack = false) {

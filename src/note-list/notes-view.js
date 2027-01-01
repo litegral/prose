@@ -1,7 +1,7 @@
 import { Component, ItemView, Keymap, Menu, Platform, debounce, moment, setIcon } from 'obsidian';
 import { BASES, BLANK_NOTES, DRAFT_NAME, NOTE_ORDER, PINS, PRIVATE_KEYS, TAG_FILTER } from '../events.js';
 import { ListHeading } from '../mobile/list-heading.js';
-import { NAME_LENGTH, findTitle, isNamedAfter, templateCheck, toFilename } from '../notes.js';
+import { NAME_LENGTH, findTitle, isNamedAfter, overridesName, templateCheck, toFilename } from '../notes.js';
 import { isLockedText } from '../private-notes/encryption.js';
 import { noteTags } from '../tags/note-tags.js';
 import { BASE_LIST } from '../tags/tag-list.js';
@@ -28,6 +28,7 @@ class NotesView extends ItemView {
     this.frame = null;
     this.typed = new Map(); // TFile -> editor, until the next frame
     this.typedFrame = null;
+    this.titles = new Map(); // TFile -> { mtime, title }, for sorting
   }
 
   getViewType() { return NOTES_VIEW; }
@@ -131,23 +132,59 @@ class NotesView extends ItemView {
     }
   }
 
-  // The whole first line if the file is named after it, because the name may be cut short.
+  // The first line of the note, if that is its title.
   titleOf(file) {
     if (this.draft?.file === file) return this.draft.name;
     const card = this.cards.get(file);
     return (card?.name === file.basename && card.title) || file.basename;
   }
 
+  // The first line, if that is the title: see overridesName. Null if the file name is.
+  firstLine(file, lines) {
+    const found = this.plugin.isOn('titles') ? findTitle(lines.length, (n) => lines[n - 1]) : null;
+    if (!found) return { found, title: null };
+    if (isNamedAfter(file.basename, found.title)) {
+      // With a number at the end, a short name says more than the title does.
+      const isWhole = file.basename === toFilename(found.title) || found.title.length > NAME_LENGTH;
+      return { found, title: isWhole ? found.title : null, isNamed: true };
+    }
+    return { found, title: overridesName(this.plugin, file, found, lines[0].trimEnd() === '---') ? found.title : null };
+  }
+
+  // What counts as a title has changed: the next refresh reads the notes again.
+  forgetTitles() {
+    this.titles.clear();
+    for (const card of this.cards.values()) card.mtime = null;
+  }
+
+  // Sorting by title needs the first line of every note, also of those without a card. Reads what changed since.
+  async readTitles(files) {
+    if (this.isReading) return;
+    const old = files.filter((file) => file.extension === 'md' && this.titles.get(file)?.mtime !== file.stat.mtime);
+    if (!old.length) return;
+    this.isReading = true;
+    try {
+      for (let i = 0; i < old.length; i += 200) {
+        await Promise.all(old.slice(i, i + 200).map(async (file) => {
+          const { mtime } = file.stat;
+          const text = await this.app.vault.cachedRead(file).catch(() => '');
+          const title = isLockedText(text) ? null : this.firstLine(file, text.split(/\r?\n/, 1000)).title;
+          this.titles.set(file, { mtime, title });
+        }));
+      }
+    } finally {
+      this.isReading = false;
+    }
+    this.refreshSoon();
+  }
+
   // Splits a note into what its card shows as title and as body.
   fillCard(card, file, text) {
     const lines = text.split(/\r?\n/, 1000);
-    const found = this.plugin.isOn('titles') && findTitle(lines.length, (n) => lines[n - 1]);
+    const { found, title, isNamed } = this.firstLine(file, lines);
     const isDraft = this.draft?.file === file;
-    const isNamed = found && isNamedAfter(file.basename, found.title);
-    // With a number at the end, a short name says more than the title does.
-    const isShown = isNamed && (file.basename === toFilename(found.title) || found.title.length > NAME_LENGTH);
-    card.title = isShown ? found.title : null;
-    if (found && !found.h1 && (isDraft || isNamed)) lines.splice(found.line - 1, 1);
+    card.title = title;
+    if (found && !found.h1 && (isDraft || isNamed || title)) lines.splice(found.line - 1, 1);
     else lines.length = 0;
     this.drawBody(card, file, toPreview(lines.length ? lines.join('\n') : text));
     this.showTitle(card, file);
@@ -163,7 +200,8 @@ class NotesView extends ItemView {
   refresh() {
     const { noteOrder, blankNotes, tagList, bases, pins } = this.plugin;
     const active = this.app.workspace.getActiveFile();
-    const byName = (a, b) => NAME_ORDER.compare(a.file.basename, b.file.basename);
+    const byName = (a, b) => NAME_ORDER.compare(a.name, b.name);
+    const useTitles = noteOrder === 'title' && this.plugin.isOn('titles');
     const isTemplate = templateCheck(this.app);
     const others = tagList.current === BASE_LIST ? ['base'] : this.plugin.isOn('otherFiles')
       ? Object.keys(OTHER_FILES).filter((type) => !(type === 'base' && bases.isOn) && this.app.viewRegistry.isExtensionRegistered(type)) : [];
@@ -177,6 +215,7 @@ class NotesView extends ItemView {
         time: noteOrder === 'edited' ? file.stat.mtime : createdTime(this.app, file), // also the date on the card
         isNew: blankNotes.notes.has(file), // on top until it has a name
         isPinned: pins.has(file),
+        name: (useTitles && (this.titles.get(file)?.title || this.cards.get(file)?.title)) || file.basename,
       }))
       .sort((a, b) => b.isNew - a.isNew
         || b.isPinned - a.isPinned
@@ -185,6 +224,7 @@ class NotesView extends ItemView {
         || a.file.path.localeCompare(b.file.path));
     this.files = files.map(({ file }) => file);
     this.selection.prune(new Set(this.files));
+    if (useTitles) this.readTitles(this.files);
     this.total = files.length;
     this.emptyEl.toggle(files.length === 0);
     this.emptyEl.setText(tagList.emptyText());

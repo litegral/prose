@@ -72,6 +72,15 @@ run('th', 60000, async ({ ev, vault, shot, c }) => {
   await sleep(500); // it fades
   const away = await bar();
   ok('hidden while the cursor is elsewhere', away[0] && away[1] === 8 && away[2] === 'rgba(0, 0, 0, 0)', away);
+  // The fade at the ends of the tags
+  const fade = async (top) => { await ev(`(document.querySelector('.litegral-tags').scrollTop=${top},1)`); await sleep(250); return ev(`(()=>{const c=getComputedStyle(document.querySelector('.litegral-tags'));return ['--litegral-fade-top','--litegral-fade-bottom'].map(p=>parseFloat(c.getPropertyValue(p)))})()`); };
+  const ends = [await fade(0), await fade(100), await fade(99999)];
+  ok('tags fade only where there are more', ends.join('|') === '0,16|16,16|16,0', ends);
+  await fade(100); await shot('fade'); await fade(0);
+  const height = await ev(`(()=>{const e=document.querySelector('.litegral-tags');e.style.flex='0 0 auto';return [e.scrollHeight,e.clientHeight]})()`); await sleep(250);
+  await ev(`(()=>{const e=document.querySelector('.litegral-tags');[...e.children].slice(3).forEach(x=>{x.style.display='none'});return 1})()`); await sleep(250);
+  ok('a short list has no fade', (await fade(0)).join() === '0,0', [height, await fade(0)]);
+  await ev(`(()=>{const e=document.querySelector('.litegral-tags');e.style.flex='';[...e.children].forEach(x=>{x.style.display=''});return 1})()`); await sleep(250);
   await ev(`(window.FADES=[],document.querySelector('.litegral-tags').addEventListener('transitionend',(e)=>FADES.push([e.propertyName,e.elapsedTime])),1)`);
   await move(80, 400);
   await sleep(300);

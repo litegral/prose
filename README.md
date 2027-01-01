@@ -72,7 +72,7 @@ Each feature can be turned off in the settings.
 
 ![Slash menu](docs/images/slash-menu.png)
 
-- **Titles:** the file is named after the first line of the note. Notes you named yourself keep their name.
+- **Titles:** the first line of a note is its title, and the file name follows it. Notes you named yourself keep their name, unless they start with a main heading. A setting makes the first line the title of every note.
 - **Ready to read:** notes open without a cursor. Click or press Enter to write.
 - **Headings:** the `#` is hidden. Click the small H1 beside a heading to change its level.
 - **Writing hints:** a faint line invites you to write in a new note, or when you pause.

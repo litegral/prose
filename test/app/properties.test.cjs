@@ -33,6 +33,25 @@ run('pr', 80000, async (a) => {
   await click(button); await click(button); ok('the button closes it', !(await seen(panel)));
   await click(button); await open('Plain.md'); ok('goes with its note', !(await seen(panel)) && !(await seen(button)));
   await open('Book.md');
+  // All at once
+  const remove = '.litegral-properties-remove';
+  const fm = async () => { await sleep(2600); return read('Many.md'); };
+  const had = '---\nauthor: Ana\nrating: 4\n---\n';
+  await ev(`app.vault.create('Many.md',${JSON.stringify(had + '# Many\n\nSome text.\n')}).then(()=>1)`); await sleep(500);
+  await open('Many.md'); await click(button);
+  ok('remove all is beside add property', await ev(`(()=>{const [a,b]=['.metadata-add-button','${remove}'].map(s=>document.querySelector('${panel} '+s).getBoundingClientRect());return Math.abs(a.top-b.top)<2&&b.left>a.right&&b.bottom<=document.querySelector('${panel}').getBoundingClientRect().bottom})()`), await ev(`['.metadata-add-button','${remove}'].map(s=>document.querySelector('${panel} '+s).getBoundingClientRect()).map(r=>[r.left,r.right,r.top,r.bottom])`));
+  await shot('prop-remove');
+  await click(remove);
+  ok('closed, and no button', !(await seen(panel)) && !(await seen(button)));
+  ok('only the text is left', (await fm()).trimStart() === '# Many\n\nSome text.\n', read('Many.md'));
+  await ev(`(document.querySelector('.litegral-notice-undo').click(),1)`);
+  ok('undo brings them back', (await fm()) === had + '# Many\n\nSome text.\n' && (await seen(button)), read('Many.md'));
+  await ev(`${V}.leaf.setViewState({type:'markdown',state:{...${V}.getState(),mode:'preview',source:false}}).then(()=>1)`); await sleep(500);
+  await click(button); await click(remove);
+  ok('reading view too', (await fm()).trimStart() === '# Many\n\nSome text.\n', read('Many.md'));
+  await ev(`${V}.leaf.setViewState({type:'markdown',state:{...${V}.getState(),mode:'source',source:false}}).then(()=>1)`); await sleep(500);
+  await ev(`(document.querySelectorAll('.notice').forEach(e=>e.remove()),1)`); // they lie over the button
+  await open('Book.md');
   // reading, source
   const mode = async (m, source) => { await ev(`${V}.leaf.setViewState({type:'markdown',state:{...${V}.getState(),mode:'${m}',source:${source}}}).then(()=>1)`); await sleep(500); };
   await click(button); await mode('preview', false);
@@ -57,6 +76,10 @@ run('pr', 80000, async (a) => {
   ok('beside the lock', i[1] <= l[0] + 1 && i[1] > l[0] - 12 && i[2] === l[2], [l, i]);
   await click(button); await shot('prop-private');
   ok('private: panel', await seen(`${panel} .metadata-property`));
+  await click(remove); await sleep(2600);
+  ok('private: removed, and the file stays encrypted', !(await ev(`${V}.getViewData()`)).startsWith('---') && !read('Book.md').includes('Some text'), read('Book.md').slice(0, 80));
+  await ev(`([...document.querySelectorAll('.litegral-notice-undo')].at(-1).click(),1)`); await sleep(2600);
+  ok('private: back, still encrypted', (await ev(`${V}.getViewData()`)).startsWith('---') && !read('Book.md').includes('Some text') && !read('Book.md').includes('Ana'), read('Book.md').slice(0, 80));
   await ev(`${P}.privateNotes.lockAll().then(()=>1)`); await sleep(500);
   ok('locked: nothing left', !(await seen(button)) && !(await seen(panel)) && !(await ev(`document.body.innerHTML.includes('Ana Lee')`)));
   // off

@@ -2,6 +2,8 @@ import { Component, MarkdownView, debounce, editorInfoField } from 'obsidian';
 import { EditorView } from '@codemirror/view';
 
 const MIN_HEADINGS = 2; // fewer need no outline
+const READING_LINE = 120; // px below the top of the page: a heading above it is the current one
+const JUMP_TIME = 400; // ms
 
 // The headings below the title as { line, level, text }, read from the text itself so private notes work too.
 function findHeadings(text) {
@@ -43,7 +45,7 @@ class HeadingBars {
     this.current = -1;
     this.frame = null;
     this.timer = null;
-    this.jumped = 0;
+    this.jumped = null; // { i, time, top } after a click in the list
     this.el = view.contentEl.createEl('nav', 'litegral-toc'); // Obsidian would show an aria-label as a tooltip
     this.barsEl = this.el.createDiv('litegral-toc-bars');
     this.listEl = this.el.createDiv('litegral-toc-list');
@@ -56,12 +58,15 @@ class HeadingBars {
       });
     };
     view.contentEl.addEventListener('scroll', this.onScroll, { capture: true, passive: true });
+    // Without scrolling, headings also move when images load, text wraps anew, or Obsidian measures more of the note.
+    this.sizes = new ResizeObserver(this.onScroll);
     this.update();
   }
 
   remove() {
     window.clearTimeout(this.timer);
     window.cancelAnimationFrame(this.frame);
+    this.sizes.disconnect();
     this.view.contentEl.removeEventListener('scroll', this.onScroll, { capture: true });
     this.el.remove();
   }
@@ -75,12 +80,14 @@ class HeadingBars {
   }
 
   update() {
+    for (const el of [this.view.contentEl, this.view.editor?.cm?.contentDOM, this.view.previewMode?.renderer?.sizerEl]) if (el) this.sizes.observe(el);
     this.headings = findHeadings(this.view.getViewData());
     if (this.headings.length < MIN_HEADINGS) this.headings = [];
     const shown = JSON.stringify(this.headings.map(({ level, text }) => [level, text]));
     if (shown !== this.shown) {
       this.shown = shown;
       this.current = -1;
+      this.jumped = null;
       this.barsEl.empty();
       this.listEl.empty();
       this.el.toggleClass('is-empty', !this.headings.length);
@@ -100,27 +107,76 @@ class HeadingBars {
     const { view } = this;
     const { line } = this.headings[i] ?? {};
     if (line === undefined) return;
-    this.jumped = Date.now();
+    this.jumped = { i, time: Date.now(), top: null };
     this.setCurrent(i); // a heading near the end may not reach the top
     const { cm } = view.editor;
     if (view.getMode() === 'preview') view.previewMode.applyScroll(line);
     else cm.dispatch({ effects: EditorView.scrollIntoView(cm.state.doc.line(Math.min(line + 1, cm.state.doc.lines)).from, { y: 'start', yMargin: 24 }) });
   }
 
-  // The line a little below the top of what is on screen.
-  topLine() {
+  // What scrolls, and where lines are on the page, in px below its top. lineAt() is the last line that starts above
+  // a height, and topOf() is null while the line is not drawn.
+  page() {
     const { view } = this;
-    if (view.getMode() === 'preview') return (view.previewMode.getScroll() ?? 0) + 1;
+    if (view.getMode() === 'preview') {
+      const el = view.previewMode.containerEl.querySelector('.markdown-preview-view') ?? view.previewMode.containerEl;
+      const sections = view.previewMode.renderer?.sections; // not documented
+      if (!Array.isArray(sections)) return { el, lineAt: () => (view.previewMode.getScroll() ?? 0) + 1, topOf: () => null };
+      const { top } = el.getBoundingClientRect();
+      const drawn = sections.filter((section) => section.shown !== false && section.el?.isConnected && section.el.offsetHeight && section.start);
+      const topOf = (section) => section.el.getBoundingClientRect().top - top;
+      return {
+        el,
+        lineAt: (y) => (drawn.findLast((section) => topOf(section) <= y) ?? drawn[0])?.start.line ?? 0,
+        topOf: (line) => {
+          const section = drawn.find(({ start, end }) => start.line <= line && line <= end.line);
+          return section ? topOf(section) : null;
+        },
+      };
+    }
     const { cm } = view.editor;
-    const { top, height } = cm.scrollDOM.getBoundingClientRect();
-    const block = cm.lineBlockAtHeight(top + Math.min(120, height / 4) - cm.documentTop);
-    return cm.state.doc.lineAt(block.from).number - 1;
+    const { doc } = cm.state;
+    const shift = cm.documentTop - cm.scrollDOM.getBoundingClientRect().top;
+    return {
+      el: cm.scrollDOM,
+      lineAt: (y) => doc.lineAt(cm.lineBlockAtHeight(y - shift).from).number - 1,
+      topOf: (line) => cm.lineBlockAt(doc.line(Math.min(line + 1, doc.lines)).from).top + shift,
+    };
+  }
+
+  // The headings of a short last part never get up to the reading line. So towards the end of the note the line moves
+  // down to meet them: each has its turn, and at the very end the last one is current.
+  readingLine({ el, topOf }) {
+    const { scrollTop, clientHeight } = el;
+    const base = Math.min(READING_LINE, clientHeight / 4);
+    const max = el.scrollHeight - clientHeight;
+    const left = Math.max(0, max - scrollTop);
+    const last = topOf(this.headings.at(-1).line);
+    const end = last === null ? 0 : last - left + 2; // where the last heading is once the page is at its end
+    if (end <= base) return base;
+    const way = Math.min(end - base, max);
+    return left < 2 ? end : base + (end - base) * Math.max(0, 1 - left / way);
   }
 
   mark() {
-    if (!this.headings.length || !this.el.clientHeight || Date.now() - this.jumped < 400) return;
-    const line = this.topLine();
+    if (!this.headings.length || !this.el.clientHeight) return;
+    const page = this.page();
+    const { scrollTop, scrollHeight, clientHeight } = page.el;
+    if (this.jumped) { // the clicked heading stays current until the user scrolls on
+      if (Date.now() - this.jumped.time < JUMP_TIME) this.jumped.top = scrollTop;
+      this.jumped.top ??= scrollTop;
+      if (Math.abs(scrollTop - this.jumped.top) < 24) return;
+      this.jumped = null;
+    }
+    let line = 0;
+    if (scrollHeight - clientHeight > 1) line = page.lineAt(this.readingLine(page));
+    else if (this.view.getMode() === 'source') line = this.cursorLine(); // all in view: where the user writes
     this.setCurrent(Math.max(0, this.headings.findLastIndex((heading) => heading.line <= line)));
+  }
+
+  cursorLine() {
+    const { cm } = this.view.editor;
+    return cm.hasFocus ? cm.state.doc.lineAt(cm.state.selection.main.head).number - 1 : 0;
   }
 
   setCurrent(i) {
@@ -151,8 +207,10 @@ export class Outline extends Component {
       changed.clear();
     }, 200);
     this.plugin.addEditorExtension(this, EditorView.updateListener.of((update) => {
-      const view = update.docChanged && update.state.field(editorInfoField, false);
-      if (!this.bars.has(view)) return;
+      const view = update.state.field(editorInfoField, false);
+      if (!this.bars.has(view) || view.editor?.cm !== update.view) return;
+      if (update.geometryChanged || update.viewportChanged || update.selectionSet || update.focusChanged) this.bars.get(view).onScroll();
+      if (!update.docChanged) return;
       changed.add(view);
       updateChanged();
     }));

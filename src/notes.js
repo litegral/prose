@@ -5,9 +5,12 @@ import { toPreview } from './note-list/preview.js';
 export const UNTITLED = /^Untitled( \d+)?$/;
 const USER_EVENTS = ['input', 'delete', 'move', 'undo', 'redo'];
 const TITLE_LINES = 200; // how far down to look for one
+const HEADING_LINES = 1000; // how far down to look for other headings
 
 // A note's title is its first line of text, without its Markdown. Properties, code, math, tables, comments, and
-// lines with only images or tags are passed over. "h1" is true if the note starts with an H1.
+// lines with only images or tags are passed over. "h1" is true if the note starts with an H1, "heading" if it starts
+// with any heading. "main" is true if that heading stands for the whole note: an H1, or a lower one with no other of its
+// level or above. So "## Ingredients" is not the main heading of a note that goes on with "## Steps".
 export function findTitle(count, lineAt) {
   let n = 1;
   if (count && lineAt(1).trimEnd() === '---') {
@@ -20,7 +23,7 @@ export function findTitle(count, lineAt) {
   for (const end = Math.min(count, n + TITLE_LINES); n <= end; n++) {
     const line = lineAt(n);
     if (!line.trim()) continue;
-    const h1 = isFirst && /^#[ \t]/.test(line);
+    const level = isFirst ? /^(#{1,6})[ \t]/.exec(line)?.[1].length : 0;
     isFirst = false;
     if (block) {
       if (line.includes(block)) block = null;
@@ -34,9 +37,29 @@ export function findTitle(count, lineAt) {
     if (/^\s*(?:>\s*)*[|<]/.test(line)) continue;
     const text = LINE_PARTS.exec(line.slice(0, 2000))[4].replace(/^\[![^\]]*\][+-]?/, '');
     const title = toPreview(text);
-    if (title && !/^(?:#\S*\s*)+$/.test(title)) return { line: n, title, h1 };
+    if (title && !/^(?:#\S*\s*)+$/.test(title)) return { line: n, title, h1: level === 1, heading: !!level, main: level === 1 || (level > 1 && isMainHeading(count, lineAt, n, level)) };
   }
   return null;
+}
+
+function isMainHeading(count, lineAt, line, level) {
+  let fence = null; // what ends the code we are in
+  for (let n = line + 1; n <= Math.min(count, line + HEADING_LINES); n++) {
+    const text = lineAt(n);
+    const mark = /^\s*(`{3,}|~{3,})/.exec(text)?.[1];
+    if (mark && (!fence || mark.startsWith(fence))) fence = fence ? null : mark;
+    else if (!fence && /^(#{1,6})[ \t]+\S/.exec(text)?.[1].length <= level) return false;
+  }
+  return true;
+}
+
+// Whether the first line is the title of a note whose file has another name. Such names are mostly older than Prose, and
+// often the only place that says what the note is, so plain text takes their place only if the user wants it to. Notes
+// with properties may be rows of a base, known by their file name. Names of private files are not encrypted, so only
+// their headings are used.
+export function overridesName(plugin, file, title, hasProperties) {
+  if (!title || hasProperties || keepsName(plugin.app, file)) return false;
+  return title.main || (plugin.isOn('firstLineAlways') && (title.heading || !plugin.privateNotes.files.has(file)));
 }
 
 // Whether the note has properties, and whether the text below them starts with an H1, which may still be empty.

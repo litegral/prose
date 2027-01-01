@@ -50,11 +50,12 @@ export default class ProsePlugin extends Plugin {
     this.restingNotes = new RestingNotes(this);
     this.media = new Media(this);
     this.templates = new Templates(this);
+    this.titleSync = new TitleSync(this);
     this.phone = new PhoneLayout(this);
     this.features = [
       ['privateNotes', this.privateNotes],
       ['blankNotes', this.blankNotes],
-      ['titles', new TitleSync(this)],
+      ['titles', this.titleSync],
       ['tagIcons', this.tagIcons],
       [null, this.tagList], // always: the icons need to know the tags. The option only hides it.
       ['smartLists', this.bases],
@@ -227,6 +228,10 @@ export default class ProsePlugin extends Plugin {
     this.applyOptions();
     const { current } = this.tagList;
     if (current && !this.isOn(this.tagList.currentList() ? 'smartLists' : 'tagList')) this.tagList.select(null);
+    if ('titles' in changes || 'firstLineAlways' in changes) {
+      for (const { view } of this.app.workspace.getLeavesOfType(NOTES_VIEW)) view.forgetTitles?.();
+      if (this.isOn('titles')) this.titleSync.markTitles();
+    }
     this.refreshLists();
     await this.updateData({ options: this.options });
   }

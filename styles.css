@@ -100,7 +100,7 @@ body:not(.is-mobile, .litegral-no-panes) .mod-primary-split .workspace-tabs.mod-
   flex: 1 1 0;
   flex-direction: column;
   min-height: 0;
-  margin-top: var(--size-4-4);
+  padding-top: var(--size-4-4); /* not a margin: scrolled tags go right under the buttons */
   overflow-y: auto;
   -webkit-app-region: no-drag;
 }
@@ -108,6 +108,38 @@ body:not(.is-mobile, .litegral-no-panes) .mod-primary-split .workspace-tabs.mod-
 body:not(.is-mobile) .litegral-tags {
   margin-inline-end: calc(-1 * var(--size-4-2));
   scrollbar-gutter: stable;
+}
+/* The tags and the notes fade out at the top or the bottom while there are more that way. The nearer the end, the less they fade, and
+   a short list has no fade. The scrollbar stays whole. */
+@property --litegral-fade-top {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --litegral-fade-bottom {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes litegral-fade-top {
+  to { --litegral-fade-top: 16px; }
+}
+@keyframes litegral-fade-bottom {
+  from { --litegral-fade-bottom: 16px; }
+}
+@supports (animation-timeline: scroll(self)) {
+  body:not(.is-mobile) :is(.litegral-tags, .workspace-leaf-content[data-type="litegral-notes"] > .litegral-notes) {
+    scroll-padding-block: 16px; /* what the keyboard reaches is clear of the fade */
+    mask:
+      linear-gradient(#000 0 0) right / 8px 100% no-repeat,
+      linear-gradient(transparent, #000 var(--litegral-fade-top), #000 calc(100% - var(--litegral-fade-bottom)), transparent);
+    animation: litegral-fade-top linear both, litegral-fade-bottom linear both;
+    animation-timeline: scroll(self);
+    animation-range: 0 24px, calc(100% - 24px) 100%;
+  }
+  body.mod-rtl:not(.is-mobile) :is(.litegral-tags, .workspace-leaf-content[data-type="litegral-notes"] > .litegral-notes) {
+    mask-position: left, center;
+  }
 }
 /* Slim scrollbars for the tags and the notes. They fade in while the cursor is on the list. */
 @property --litegral-scrollbar { /* as a color, so it can fade */
@@ -2159,6 +2191,30 @@ body.mod-rtl .litegral-media-tile {
 }
 .litegral-properties .metadata-container.is-collapsed .metadata-content {
   flex-direction: column;
+}
+.litegral-properties .metadata-add-button,
+.litegral-properties-remove {
+  width: fit-content;
+  height: 28px;
+  margin-top: var(--size-4-1) !important;
+}
+/* On the same row as "Add property", at the other end. */
+.litegral-properties-remove {
+  display: flex;
+  position: relative; /* above Obsidian's own box, which would take the clicks */
+  margin-top: -28px !important;
+  margin-inline-start: auto;
+  padding-inline: var(--size-2-3);
+  color: var(--text-muted);
+  font-size: var(--metadata-label-font-size);
+}
+.litegral-properties-remove:is(:hover, :focus-visible) {
+  color: var(--text-error);
+}
+.litegral-notice-undo {
+  height: auto;
+  margin-inline-start: var(--size-4-3);
+  padding: var(--size-2-1) var(--size-4-2);
 }
 body.litegral-focus .litegral-properties-button {
   opacity: 0;

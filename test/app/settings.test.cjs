@@ -100,6 +100,8 @@ const t = (n, ok, x = '') => {
     await set('focusMode', true);
     await c.ev(`(app.workspace.leftSplit.expand(),1)`);
     await sleep(700);
+    t('square editor at first', await c.ev(`document.body.classList.contains('litegral-no-rounded-editor')`));
+    await set('roundedEditor', true);
     const M = () =>
       c.ev(
         `(()=>{const q=s=>document.querySelector(s),b=s=>{const e=q(s);if(!e||!e.getClientRects().length)return null;const r=e.getBoundingClientRect();return[r.left,r.top,r.width,r.height].map(Math.round).join()};const l='.mod-root .workspace-leaf.mod-active ';return{nav:b('.mod-left-split .workspace-tab-header-container'),btn:b('.mod-left-split .workspace-tab-header'),head:b('.litegral-list-header'),root:b('.mod-root'),hist:b('.litegral-history'),row:b(l+'.view-header'),tags:!!q('.litegral-tags')?.getClientRects().length,hash:document.querySelectorAll(l+'.litegral-tag-hash').length,imgs:document.querySelectorAll('.litegral-note-images img').length,radius:getComputedStyle(q('.mod-root .workspace-tab-container')).borderStartStartRadius,tab:getComputedStyle(q('.mod-root .workspace-tab-header-inner')).borderRadius,plus:getComputedStyle(q('.mod-root .workspace-tab-header-new-tab')).opacity,vault:getComputedStyle(q('.workspace-drawer-vault-actions')).opacity,status:[...document.querySelectorAll('.status-bar > *')].filter(e=>e.getClientRects().length).length}})()`,
@@ -174,9 +176,9 @@ const t = (n, ok, x = '') => {
         `[...app.setting.activeTab.containerEl.querySelectorAll('.setting-item:not(.setting-item-heading)')].filter(e=>!['Password','Windows Hello','Lock automatically','Templates folder'].includes(e.querySelector('.setting-item-name').textContent)).map(e=>[e.querySelector('.setting-item-name').textContent,!!e.querySelector('.checkbox-container.is-enabled'),e.classList.contains('is-disabled')])`,
       );
     let s = await T();
-    t('page: 29 switches, 5 unavailable', s.length === 29 && s.filter((x) => x[2]).length === 5, s);
+    t('page: 30 switches, 6 unavailable', s.length === 30 && s.filter((x) => x[2]).length === 6, s);
     await c.ev(
-      `(async()=>{for(let i=0;i<29;i++){const e=[...app.setting.activeTab.containerEl.querySelectorAll('.setting-item:not(.setting-item-heading)')].filter(e=>!['Password','Windows Hello','Lock automatically','Templates folder'].includes(e.querySelector('.setting-item-name').textContent))[i].querySelector('.checkbox-container:not(.is-enabled)');if(e){e.click();await new Promise(r=>setTimeout(r,120))}}})()`,
+      `(async()=>{for(let i=0;i<30;i++){const e=[...app.setting.activeTab.containerEl.querySelectorAll('.setting-item:not(.setting-item-heading)')].filter(e=>!['Password','Windows Hello','Lock automatically','Templates folder'].includes(e.querySelector('.setting-item-name').textContent))[i].querySelector('.checkbox-container:not(.is-enabled)');if(e){e.click();await new Promise(r=>setTimeout(r,120))}}})()`,
     );
     await sleep(500);
     s = await T();
@@ -193,10 +195,10 @@ const t = (n, ok, x = '') => {
     let q = await find('SLASH'); t('search finds one', q === 'Writing,Slash menu', q);
     q = await find('sidebar tags'); t('search by words', /Tags in the sidebar/.test(q) && !/Slash/.test(q), q);
     q = await find('zzz'); t('search finds nothing', q === 'EMPTY', q);
-    q = await find(''); t('search emptied', q.split(',').length >= 29, q);
+    q = await find(''); t('search emptied', q.split(',').length >= 30, q);
     await c.ev(`${PL}.setOptions({outline:false,lowercase:false}).then(()=>app.setting.activeTab.display())`); await sleep(400);
     const own = await saved();
-    await press('Disable all'); s = await T(); t('disable all', s.length === 29 && s.every((x) => !x[1]), s);
+    await press('Disable all'); s = await T(); t('disable all', s.length === 30 && s.every((x) => !x[1]), s);
     t('nothing left on the page', await c.ev(`![...document.querySelectorAll('.litegral-media-button,.litegral-tags,.litegral-toc')].some(e=>e.offsetParent)`)); t('off is off', await press('Disable all') === true);
     await c.ev(`([...activeDocument.querySelectorAll('.notice a')].at(-1).click(),1)`); await sleep(700);
     s = await T(); t('undo', (await saved()) === own && s.filter((x) => !x[1]).length === 2, [await saved(), own]);

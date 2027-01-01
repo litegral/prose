@@ -1,7 +1,7 @@
 import { Component, MarkdownView, Notice, WorkspaceLeaf, editorInfoField } from 'obsidian';
 import { EditorView } from '@codemirror/view';
 import { DRAFT_NAME } from '../events.js';
-import { UNTITLED, freeName, isNamedAfter, isUserEdit, keepsName, shapeOf, templateCheck, titleIn, toFilename } from '../notes.js';
+import { UNTITLED, freeName, isNamedAfter, isUserEdit, keepsName, overridesName, shapeOf, templateCheck, titleIn, toFilename } from '../notes.js';
 import { toPreview } from '../note-list/preview.js';
 
 const HAS_H1 = 'litegral-has-h1';
@@ -15,10 +15,10 @@ function hasLineNamed(doc, basename) {
   return false;
 }
 
-// Feature: the first line is the note's title, and the filename follows it. An H1 always names its file. Any other
-// line does so only if the file is untitled or already has that name, so names chosen by hand stay.
-// A note with properties may be a row of a base, which is known by its file name. There, even an H1 names the file only
-// if it already did, or if the file is still untitled. If the text does not say the name, Obsidian's inline title does.
+// Feature: the first line is the note's title, and the file name follows it once that line is edited. Opening a note never
+// renames it. This goes for files that are untitled or already have that name. Others were named by hand: see
+// overridesName for when their first line is the title too. If nothing in the text says the name, Obsidian's inline
+// title does.
 export class TitleSync extends Component {
   constructor(plugin) {
     super();
@@ -52,15 +52,16 @@ export class TitleSync extends Component {
 
   // Whether the text itself shows what the note is called, or is about to.
   repeatsName(file, doc) {
-    if (!file) return !!titleIn(doc)?.h1;
+    if (!file) return !!titleIn(doc)?.heading;
     const { hasProperties, hasHeading } = shapeOf(doc);
     const title = titleIn(doc);
     if (title && isNamedAfter(file.basename, title.title)) return true;
-    if (hasHeading) return !hasProperties || UNTITLED.test(file.basename) || this.following.has(file);
     // Cleared: its old name is about to go too, and showing it would look like a heading that cannot be deleted.
     if (this.pending?.file === file && this.pending.title === null) return true;
+    if (hasHeading || title?.main) return !hasProperties || UNTITLED.test(file.basename) || this.following.has(file);
     if (this.following.has(file)) return !!title;
-    return UNTITLED.test(file.basename) && !hasProperties;
+    if (hasProperties) return false;
+    return UNTITLED.test(file.basename) || overridesName(this.plugin, file, title, false);
   }
 
   mark(view, on = true) {
@@ -169,12 +170,12 @@ export class TitleSync extends Component {
     if (!file || file.extension !== 'md' || keepsName(this.app, file)) return;
     const before = titleIn(update.startState.doc);
     const after = titleIn(update.state.doc);
-    if (before?.title === after?.title && before?.h1 === after?.h1) return;
+    if (before?.title === after?.title && before?.heading === after?.heading && before?.main === after?.main) return;
     const { hasProperties } = shapeOf(update.state.doc);
-    const isNew = UNTITLED.test(file.basename) && (!hasProperties || !!after?.h1);
+    const isNew = UNTITLED.test(file.basename) && (!hasProperties || !!after?.heading);
     if (isNew || (before && isNamedAfter(file.basename, before.title))) this.following.add(file);
-    // File names are not encrypted, so only a heading names a private note, never its first sentence.
-    const names = after && ((after.h1 && (!hasProperties || this.following.has(file))) || (this.following.has(file) && !this.plugin.privateNotes.files.has(file)));
+    const isPrivate = this.plugin.privateNotes.files.has(file);
+    const names = after && (this.following.has(file) ? after.heading || !isPrivate : overridesName(this.plugin, file, after, hasProperties));
     // A title that is cleared takes its name with it, or the note would keep one that is nowhere in its text.
     const isCleared = !names && this.following.has(file) && !UNTITLED.test(file.basename)
       && !hasLineNamed(update.state.doc, file.basename);

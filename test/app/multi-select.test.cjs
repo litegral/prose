@@ -99,6 +99,15 @@ run('ms', 100000, async ({ ev, c, P, shot }) => {
   ok('they are in the trash', await ev(`app.vault.adapter.exists('.trash/M2.md')`));
   ok('the keyboard goes on from there', (await ev(`document.activeElement.querySelector?.('.litegral-note-title')?.textContent`)) === 'M6', await ev(`document.activeElement.className`));
 
+  // The list fades at its ends, and a note reached by keyboard is clear of that.
+  await ev(`(async()=>{for(let i=10;i<40;i++)await app.vault.create('N'+i+'.md','# N'+i+'\\n\\nText')})()`); await sleep(900);
+  const fade = async (top) => { await ev(`(${view}.contentEl.scrollTop=${top},1)`); await sleep(250); return ev(`['--litegral-fade-top','--litegral-fade-bottom'].map(p=>parseFloat(getComputedStyle(${view}.contentEl).getPropertyValue(p))).join()`); };
+  const ends = [await fade(0), await fade(300), await fade(999999)];
+  ok('the list fades where there is more', ends.join('|') === '0,16|16,16|16,0', ends);
+  await fade(300); await shot('list-fade'); await fade(0);
+  await click('M6', ALT); for (let i = 0; i < 12; i++) await key('ArrowDown', 40);
+  ok('the keyboard stays clear of the fade', await ev(`(()=>{const a=document.activeElement.getBoundingClientRect(),l=${view}.contentEl.getBoundingClientRect();return document.activeElement.matches('.litegral-note-card')&&a.top>=l.top+15&&a.bottom<=l.bottom-15})()`), await ev(`(()=>{const a=document.activeElement.getBoundingClientRect(),l=${view}.contentEl.getBoundingClientRect();return [document.activeElement.className,a.top,a.bottom,l.top,l.bottom]})()`));
+  await key('Escape', 27);
   await click('M6', CTRL); await sleep(500);
   ok('ctrl still opens a new tab', !(await selected()) && (await open()) === 'M6' && await ev(`app.workspace.getLeavesOfType('markdown').length>1||document.querySelectorAll('.mod-root .workspace-tab-header').length>1`));
   ok('no errors', !(await ev(`ERR.filter(e=>/prose/i.test(e))`)).length, await ev('ERR'));

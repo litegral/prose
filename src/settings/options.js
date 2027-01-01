@@ -13,7 +13,8 @@ export const OPTIONS = {
     ['writingHints', 'Writing hints', 'A faint line invites you to write in a new note, and on an empty line when you pause.'],
     ['hintsAlways', 'Always show the hint', 'Show it on every empty line at once, without waiting for a pause.', 'writingHints'],
     ['slashMenu', 'Slash menu', 'Type / to add headings, lists, tables and more. Turn it off here if you use another plugin for this. It steps aside for Obsidian\'s own Slash commands.'],
-    ['titles', 'Name notes after their first line', 'The first line is the note\'s title, and the file name follows it. Notes you named yourself keep their name, and show it at the top if they have no title.'],
+    ['titles', 'Name notes after their first line', 'The first line is the note\'s title, and the file name follows it. Notes you named yourself keep their name, unless they start with a main heading.'],
+    ['firstLineAlways', 'Show the first line instead of the file name', 'For notes whose file you named yourself. Editing the first line then renames the file.', 'titles'],
     ['blankNotes', 'Temporary blank notes', 'A new note you leave without typing anything disappears.', 'titles'],
     ['templates', 'Templates', 'Start a note from a template, or save a note as one. Uses the templates you already have in Obsidian or Templater.'],
     ['tagIcons', 'Tag icons', 'Show an icon for each tag, chosen by its meaning. Right-click a tag in the sidebar to change it.'],
@@ -49,9 +50,9 @@ export const OPTIONS = {
 };
 
 // The rest changes the desktop layout.
-export const ON_MOBILE = new Set(['writingHints', 'hintsAlways', 'slashMenu', 'titles', 'blankNotes', 'templates', 'tagIcons', 'privateNotes', 'smartLists', 'tagList', 'capitalTags', 'otherFiles', 'cardImages', 'lowercase', 'quietHeadings', 'quietProperties']);
+export const ON_MOBILE = new Set(['writingHints', 'hintsAlways', 'slashMenu', 'titles', 'firstLineAlways', 'blankNotes', 'templates', 'tagIcons', 'privateNotes', 'smartLists', 'tagList', 'capitalTags', 'otherFiles', 'cardImages', 'lowercase', 'quietHeadings', 'quietProperties']);
 export const ON_PHONE = new Set(['phoneLayout', 'phoneBar']); // only there
 export const isUsable = (key) => (ON_PHONE.has(key) ? Platform.isPhone : !Platform.isMobile || ON_MOBILE.has(key));
-export const OFF_AT_FIRST = new Set(['lowercase', 'hintsAlways', 'foldArrows']);
+export const OFF_AT_FIRST = new Set(['lowercase', 'hintsAlways', 'foldArrows', 'firstLineAlways', 'roundedEditor']);
 export const OPTION_LIST = Object.values(OPTIONS).flat();
 export const optionClass = (key) => `litegral-no-${key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}`;
